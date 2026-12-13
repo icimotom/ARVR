@@ -89,6 +89,14 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .det{width:42cqw}
 .det img,.det .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .det .ft{font-size:2.3cqw;padding:1cqw 2cqw;color:#cfc8be}
+.phone{width:21cqw;aspect-ratio:9/19;border-radius:3.2cqw;background:#0b0b0d;padding:.9cqw;box-shadow:0 0 0 .25cqw #4a4a4a,0 .6cqw 2cqw rgba(0,0,0,.5)}
+.phone .scr{position:relative;width:100%;height:100%;border-radius:2.4cqw;overflow:hidden;background:#f4f6fa;color:#14161a}
+.phone .sb{position:absolute;top:0;left:0;right:0;z-index:1;display:flex;justify-content:space-between;padding:.8cqw 1.8cqw;font-size:1.3cqw;font-weight:700;background:#f4f6fa}
+.phone .pg{position:absolute;top:0;left:0;right:0;padding:3.2cqw 1.6cqw 4cqw;line-height:1.35;transform:translateY(calc(var(--sy) * -1cqw))}
+.phone .nt{background:#fff;border-radius:1cqw;padding:.7cqw 1.1cqw;margin-bottom:.7cqw;box-shadow:0 0 0 .1cqw #d5d9e0}
+.phone .nt b{display:block;font-size:.95em}
+.phone h4{font-size:1.25em;margin:1cqw 0 .6cqw}
+.phone p{margin-bottom:.8cqw}
 .lupa{width:30cqw;aspect-ratio:1;border-radius:50%;overflow:hidden;border:.7cqw solid #4fd1a5;box-shadow:0 0 0 .3cqw rgba(0,0,0,.55);background:#111}
 .lupa canvas{display:block;width:100%;height:100%}
 .hand{position:absolute;width:4.4cqw;height:4.4cqw;border:.6cqw solid #4fd1a5;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;background:rgba(79,209,165,.12)}
@@ -115,7 +123,7 @@ body.vr .e.sel{outline:none}
       <div class="eye" id="eR"><div class="in"><video muted playsinline autoplay></video><canvas class="pc"></canvas><div class="bg"></div><div class="layer"></div><div class="hand" hidden></div></div></div>
       <div class="rot">Gire o celular deitado e coloque no óculos.</div>
     </div>
-    <p class="hint" style="margin-top:8px;text-align:center">Arraste qualquer elemento direto na imagem; com dois dedos sobre ele, o tamanho muda. No modo óculos, toque na tela para voltar.</p>
+    <p class="hint" style="margin-top:8px;text-align:center">Arraste qualquer elemento direto na imagem; com dois dedos sobre ele, o tamanho muda. No celular virtual, arraste sobre a tela dele para rolar o texto e pela moldura para mover. No modo óculos, toque na tela para voltar.</p>
   </div>
 
   <div id="ctl" style="display:grid;gap:16px;min-width:0">
@@ -158,6 +166,11 @@ body.vr .e.sel{outline:none}
         <button class="chip" data-res="2" type="button">640×480</button>
         <button class="chip" data-res="3" type="button">1280×960</button>
       </div>
+      <div class="chips" id="pfs">
+        <button class="chip" data-pfs="1" type="button">Texto do celular: miúdo</button>
+        <button class="chip" data-pfs="2" type="button">pequeno</button>
+        <button class="chip" data-pfs="3" type="button">normal</button>
+      </div>
       <div class="chips" id="lz">
         <button class="chip" data-lz="1" type="button">Lupa 1× (só nitidez)</button>
         <button class="chip" data-lz="2" type="button">Lupa 2×</button>
@@ -173,6 +186,7 @@ body.vr .e.sel{outline:none}
     <section class="sec"><h2>Combinações prontas</h2>
       <div class="chips" id="pres">
         <button class="chip" data-pre="livre" type="button">Livre</button>
+        <button class="chip" data-pre="celular" type="button">Celular no canto</button>
         <button class="chip" data-pre="nitidez" type="button">Janelas nítidas, fundo ruim</button>
         <button class="chip" data-pre="fovea" type="button">Fundo ruim + lupa</button>
         <button class="chip" data-pre="conversa" type="button">Conversa</button>
@@ -241,7 +255,7 @@ body.vr .e.sel{outline:none}
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const eL = $('#eL'), eR = $('#eR'), eyes = [eL, eR];
-const NAMES = {lupa:'Lupa (alta resolução)', dot:'Status (ponto)', caption:'Legenda', toast:'Notificação', photo:'Foto', screen:'Tela do computador', chapter:'Janela: capítulo de livro', detail:'Janela: imagem com detalhe'};
+const NAMES = {lupa:'Lupa (alta resolução)', phone:'Celular virtual (role o texto)', dot:'Status (ponto)', caption:'Legenda', toast:'Notificação', photo:'Foto', screen:'Tela do computador', chapter:'Janela: capítulo de livro', detail:'Janela: imagem com detalhe'};
 const BG = {
   claro:'linear-gradient(#f7f5ef,#d9d4c8)',
   escuro:'#0b0b0d',
@@ -249,10 +263,10 @@ const BG = {
   texto:'repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 5px,transparent 5px 13px),repeating-linear-gradient(0deg,#f2ede0 0 11px,#b5402e 11px 14px)',
   cam:'#111'
 };
-const DEF = () => ({bg:'rua', bright:100, style:'dark', blur:false, pa:70, c:0, off:6, sel:'caption', hand:'right', flip:false, lens:'wide', zoom:100, bgres:2, lz:1, lv:{chapter:2, detail:3},
+const DEF = () => ({bg:'rua', bright:100, style:'dark', blur:false, pa:70, c:0, off:6, sel:'caption', hand:'right', flip:false, lens:'wide', zoom:100, bgres:2, lz:1, ph:{sy:0, fs:2}, lv:{chapter:2, detail:3},
   el:{dot:{on:true,op:100,sc:100,x:14,y:15}, caption:{on:true,op:100,sc:100,x:50,y:84}, toast:{on:false,op:100,sc:100,x:80,y:15},
       photo:{on:false,op:100,sc:100,x:80,y:58}, screen:{on:false,op:100,sc:100,x:27,y:52},
-      chapter:{on:false,op:100,sc:75,x:19,y:52}, detail:{on:false,op:100,sc:75,x:83,y:52}, lupa:{on:false,op:100,sc:100,x:50,y:56}}});
+      chapter:{on:false,op:100,sc:75,x:19,y:52}, detail:{on:false,op:100,sc:75,x:83,y:52}, lupa:{on:false,op:100,sc:100,x:50,y:56}, phone:{on:false,op:100,sc:100,x:84,y:66}}});
 let S = DEF();
 try {
   const v = JSON.parse(localStorage.getItem('ar-lab') || 'null');
@@ -306,6 +320,14 @@ async function makeImages() {
   render();
 }
 const imgInfo = i => IMG[i] + '×' + IMG[i] + ' px · ' + (imgKB[i] || '…') + ' KB no arquivo · cerca de ' + (IMG[i] * IMG[i] * 4 / 1e6).toFixed(2) + ' MB na memória';
+const PFS = [1.3, 1.7, 2.2];
+function phoneHTML() {
+  const nt = [['Ana','chego em 5 min'],['Mãe','liga quando puder'],['Banco','compra aprovada R$ 42,90'],['Grupo da sala','a prova mudou para sexta'],['Entrega','seu pacote sai hoje']];
+  return '<div class="scr"><div class="sb"><span>09:41</span><span>5G ▮ 63%</span></div><div class="pg" style="--sy:' + S.ph.sy + ';font-size:' + PFS[S.ph.fs - 1] + 'cqw">' +
+    '<h4>Notificações</h4>' + nt.map(n => '<div class="nt"><b>' + n[0] + '</b>' + n[1] + '</div>').join('') +
+    '<h4>' + CH.t + '</h4>' + CH.p.map(p => '<p>' + p + '</p>').join('') + CH.p.map(p => '<p>' + p + '</p>').join('') +
+    '<h4>Texto de teste</h4><p>Letras deste tamanho: ' + PFS[S.ph.fs - 1] + ' cqw. Compare com o fundo em baixa resolução.</p></div></div>';
+}
 const inner = k => ({
   dot:'<i></i><span>Ouvindo</span>',
   caption:'Estou vendo uma mesa com um copo e um caderno.',
@@ -313,10 +335,11 @@ const inner = k => ({
   photo: photoURL ? '<img alt="" src="' + photoURL + '">' : '<div class="ph"></div>',
   chapter:'<div class="tt"><span>Livro</span><span>nível ' + S.lv.chapter + '</span></div><div class="tx"><div class="cl" style="--ln:' + CHL[S.lv.chapter - 1].ln + '"><h3>' + CH.t + '</h3>' + CH.p.map(p => '<p>' + p + '</p>').join('') + '</div></div>',
   detail:'<div class="tt"><span>Imagem</span><span>nível ' + S.lv.detail + '</span></div>' + (imgURL[S.lv.detail - 1] ? '<img alt="" src="' + imgURL[S.lv.detail - 1] + '">' : '<div class="ph"></div>') + '<div class="ft">' + IMG[S.lv.detail - 1] + '×' + IMG[S.lv.detail - 1] + ' px</div>',
+  phone: phoneHTML(),
   lupa:'<canvas class="lc" width="64" height="64"></canvas>',
   screen:'<div class="bar2"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="ln m"></div><div class="ln"></div>'
 }[k]);
-const CLS = {lupa:'lupa', dot:'dot', caption:'cap p', toast:'toast p', photo:'photo', screen:'screen', chapter:'win chap', detail:'win det'};
+const CLS = {phone:'phone', lupa:'lupa', dot:'dot', caption:'cap p', toast:'toast p', photo:'photo', screen:'screen', chapter:'win chap', detail:'win det'};
 function elHTML(k) {
   const o = S.el[k];
   const eff = (k === 'caption' || k === 'toast') ? (o.op / 100) * (S.style === 'clear' ? 0.3 : S.pa / 100) : o.op / 100;
@@ -348,6 +371,7 @@ function render() {
   press($$('#lens [data-lens]'), n => n.dataset.lens === S.lens);
   press($$('#bgres [data-res]'), n => Number(n.dataset.res) === S.bgres);
   press($$('#lz [data-lz]'), n => Number(n.dataset.lz) === S.lz);
+  press($$('#pfs [data-pfs]'), n => Number(n.dataset.pfs) === S.ph.fs);
   rng('zoom', S.zoom, S.zoom + '%');
   press($$('#sts [data-st]'), n => n.dataset.st === S.style);
   $('#bgphoto').setAttribute('aria-pressed', S.bg === 'foto' ? 'true' : 'false');
@@ -416,7 +440,7 @@ $('#lods').addEventListener('click', e => { const b = e.target.closest('[data-lv
 $('#elist').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { S.sel = b.dataset.sel; render(); save(); } });
 $('#elist').addEventListener('change', e => { const k = e.target.dataset.on; if (k) { S.el[k].on = e.target.checked; if (e.target.checked) S.sel = k; render(); save(); } });
 const PRE = {
-  livre:{dot:1}, nitidez:{dot:1, chapter:1, detail:1, bg:'mundo', bgres:0}, fovea:{dot:1, lupa:1, bg:'mundo', bgres:0, lz:1}, conversa:{dot:1, caption:1}, painel:{dot:1, caption:1, photo:1}, janelas:{dot:1, chapter:1, detail:1}, completo:{dot:1, caption:1, toast:1, photo:1, screen:1, chapter:1, detail:1}
+  livre:{dot:1}, celular:{dot:1, phone:1, bg:'mundo', bgres:0}, nitidez:{dot:1, chapter:1, detail:1, bg:'mundo', bgres:0}, fovea:{dot:1, lupa:1, bg:'mundo', bgres:0, lz:1}, conversa:{dot:1, caption:1}, painel:{dot:1, caption:1, photo:1}, janelas:{dot:1, chapter:1, detail:1}, completo:{dot:1, caption:1, toast:1, photo:1, screen:1, chapter:1, detail:1}
 };
 $('#pres').addEventListener('click', e => {
   const b = e.target.closest('[data-pre]'); if (!b) return;
@@ -440,7 +464,9 @@ $('#reset').addEventListener('click', () => { S = DEF(); render(); save(); });
 
 // ---- drag any element; two fingers resize ----
 const ptrs = new Map();
-let dk = null, dOff = null, pinch0 = null;
+let dk = null, dOff = null, pinch0 = null, scrl = null;
+function maxSy() { const pg = eL.querySelector('.phone .pg'), sc = eL.querySelector('.phone .scr'); return (pg && sc) ? Math.max(0, (pg.offsetHeight - sc.clientHeight) / eL.clientWidth * 100) : 0; }
+const setSy = v => { S.ph.sy = Math.round(clamp(v, 0, maxSy()) * 10) / 10; };
 const frac = e => { const r = eL.getBoundingClientRect(); return {x:(e.clientX - r.left) / r.width, y:(e.clientY - r.top) / r.height}; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist2 = () => { const [a, b] = [...ptrs.values()]; return Math.hypot((a.x - b.x) * eL.clientWidth, (a.y - b.y) * eL.clientHeight) || 1; };
@@ -451,10 +477,15 @@ eL.addEventListener('pointerdown', e => {
   try { eL.setPointerCapture(e.pointerId); } catch (x) {}
   if (ptrs.size === 1) {
     const t2 = hit(f.x, f.y, true);
-    if (t2) { dk = t2.k; S.sel = dk; const o = S.el[dk]; dOff = {x:o.x - f.x * 100, y:o.y - f.y * 100}; render(); }
+    if (t2 && t2.scr) { scrl = {y:f.y, sy:S.ph.sy, id:e.pointerId}; S.sel = 'phone'; render(); }
+    else if (t2) { dk = t2.k; S.sel = dk; const o = S.el[dk]; dOff = {x:o.x - f.x * 100, y:o.y - f.y * 100}; render(); }
   } else if (ptrs.size === 2 && dk) pinch0 = {d:dist2(), sc:S.el[dk].sc};
 });
 eL.addEventListener('pointermove', e => {
+  if (scrl && e.pointerId === scrl.id && ptrs.has(e.pointerId)) {
+    const f = frac(e); ptrs.set(e.pointerId, f);
+    setSy(scrl.sy - (f.y - scrl.y) * eL.clientHeight / eL.clientWidth * 100 / (S.el.phone.sc / 100)); render(); return;
+  }
   if (!ptrs.has(e.pointerId) || !dk) return;
   ptrs.set(e.pointerId, frac(e));
   const o = S.el[dk];
@@ -465,8 +496,13 @@ eL.addEventListener('pointermove', e => {
 const up = e => {
   ptrs.delete(e.pointerId); pinch0 = null;
   if (ptrs.size === 1 && dk) { const f = [...ptrs.values()][0], o = S.el[dk]; dOff = {x:o.x - f.x * 100, y:o.y - f.y * 100}; }
-  if (!ptrs.size) { if (dk) save(); dk = null; }
+  if (!ptrs.size) { if (dk || scrl) save(); dk = null; scrl = null; }
 };
+eL.addEventListener('wheel', e => {
+  if (document.body.classList.contains('vr')) return;
+  const f = frac(e), t2 = hit(f.x, f.y, true);
+  if (t2 && t2.k === 'phone') { e.preventDefault(); setSy(S.ph.sy + e.deltaY / eL.clientWidth * 100 / (S.el.phone.sc / 100)); render(); save(); }
+}, {passive:false});
 eL.addEventListener('pointerup', up); eL.addEventListener('pointercancel', up);
 
 // ---- low-res world, sharp windows, and the high-res lens ----
@@ -574,6 +610,7 @@ function tick() {
   loopT = setTimeout(tick, 66);
 }
 $('#bgres').addEventListener('click', e => { const b = e.target.closest('[data-res]'); if (b) { S.bgres = Number(b.dataset.res); render(); save(); } });
+$('#pfs').addEventListener('click', e => { const b = e.target.closest('[data-pfs]'); if (b) { S.ph.fs = Number(b.dataset.pfs); S.ph.sy = 0; render(); save(); } });
 $('#lz').addEventListener('click', e => { const b = e.target.closest('[data-lz]'); if (b) { S.lz = Number(b.dataset.lz); render(); save(); } });
 
 // ---- camera and goggles mode ----
@@ -630,7 +667,10 @@ function hit(px, py, all) {
     const b = n.getBoundingClientRect(), k = n.dataset.k;
     if ((k === 'dot' && !all) || !b.width) continue;
     const x = (px * eye.width + eye.left - b.left) / b.width, y = (py * eye.height + eye.top - b.top) / b.height;
-    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) return {k, resize: x > .72 && y > .72};
+    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+      if (k === 'phone') return {k, scr: x > .07 && x < .93 && y > .05 && y < .93, resize: x > .78 && y > .94};
+      return {k, resize: x > .72 && y > .72};
+    }
   }
   return null;
 }
@@ -643,16 +683,17 @@ function onHand(lm, v) {
   hands.forEach(h => { h.hidden = false; h.style.left = mid.x * 100 + '%'; h.style.top = mid.y * 100 + '%'; h.classList.toggle('pin', down); });
   if (down && !pin) {
     const t = hit(mid.x, mid.y);
-    if (t) { S.sel = t.k; const o = S.el[t.k]; pin = {k:t.k, resize:t.resize, x0:mid.x, y0:mid.y, ox:o.x, oy:o.y, sc:o.sc}; }
+    if (t) { S.sel = t.k; const o = S.el[t.k]; pin = {k:t.k, resize:t.resize, scroll:!!t.scr, sy:S.ph.sy, x0:mid.x, y0:mid.y, ox:o.x, oy:o.y, sc:o.sc}; }
   }
   if (!down && pin) { pin = null; save(); }
   if (pin) {
     const o = S.el[pin.k];
-    if (pin.resize) o.sc = Math.max(50, Math.min(160, Math.round(pin.sc + (mid.x - pin.x0) * 200)));
+    if (pin.scroll) setSy(pin.sy - (mid.y - pin.y0) * eL.clientHeight / eL.clientWidth * 100 * 1.6 / (o.sc / 100));
+    else if (pin.resize) o.sc = Math.max(50, Math.min(160, Math.round(pin.sc + (mid.x - pin.x0) * 200)));
     else { o.x = Math.max(0, Math.min(100, Math.round(pin.ox + (mid.x - pin.x0) * 100))); o.y = Math.max(0, Math.min(100, Math.round(pin.oy + (mid.y - pin.y0) * 100))); }
     render();
   }
-  hinfo(down ? (pin ? (pin.resize ? 'Pinça: mudando o tamanho' : 'Pinça: arrastando ' + NAMES[pin.k]) : 'Pinça no vazio') : 'Mão à vista (faça pinça sobre uma janela)');
+  hinfo(down ? (pin ? (pin.resize ? 'Pinça: mudando o tamanho' : (pin.scroll ? 'Pinça: rolando o texto' : 'Pinça: arrastando ' + NAMES[pin.k])) : 'Pinça no vazio') : 'Mão à vista (faça pinça sobre uma janela)');
 }
 function handLoop() {
   if (!handOn) return;
