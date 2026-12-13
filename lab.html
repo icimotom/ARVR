@@ -57,6 +57,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .in{position:absolute;inset:0;transform:translateX(calc(var(--c) * .25cqw))}
 #eR .in{transform:translateX(calc(var(--c) * -.25cqw))}
 .in video,.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--br))}
+.in video{transform:scale(var(--z,1))}
 .layer{position:absolute;inset:0;transform:translateX(calc(var(--off) * .25cqw))}
 #eR .layer{transform:translateX(calc(var(--off) * -.25cqw))}
 .e{position:absolute;transform:translate(-50%,-50%) scale(var(--s,1));font-size:3.4cqw;line-height:1.35;pointer-events:none}
@@ -111,7 +112,7 @@ body.vr .e.sel{outline:none}
       <div class="eye" id="eR"><div class="in"><video muted playsinline autoplay></video><div class="bg"></div><div class="layer"></div><div class="hand" hidden></div></div></div>
       <div class="rot">Gire o celular deitado e coloque no óculos.</div>
     </div>
-    <p class="hint" style="margin-top:8px;text-align:center">Arraste na imagem para mover o elemento selecionado. No modo óculos, toque na tela para voltar.</p>
+    <p class="hint" style="margin-top:8px;text-align:center">Arraste qualquer elemento direto na imagem; com dois dedos sobre ele, o tamanho muda. No modo óculos, toque na tela para voltar.</p>
   </div>
 
   <div id="ctl" style="display:grid;gap:16px;min-width:0">
@@ -134,6 +135,15 @@ body.vr .e.sel{outline:none}
       </div>
       <div class="rng"><label for="bright">Brilho do mundo</label><input id="bright" type="range" min="30" max="130" step="5"><output></output></div>
       <p class="hint">Use os fundos claro e rua para ver se o texto some no sol, e o escuro para ver se brilha demais à noite.</p>
+    </section>
+
+    <section class="sec"><h2>Câmera</h2>
+      <div class="chips" id="lens">
+        <button class="chip" data-lens="wide" type="button">Ultra-angular</button>
+        <button class="chip" data-lens="main" type="button">Principal</button>
+      </div>
+      <div class="rng"><label for="zoom">Zoom da imagem</label><input id="zoom" type="range" min="60" max="130" step="5"><output></output></div>
+      <p class="hint" id="lensinfo">A ultra-angular enxerga bem mais e parece mais natural no óculos. O nome da lente em uso aparece aqui.</p>
     </section>
 
     <section class="sec"><h2>Combinações prontas</h2>
@@ -161,6 +171,12 @@ body.vr .e.sel{outline:none}
     </section>
 
     <section class="sec"><h2>Mão (rastreamento)</h2>
+      <div class="chips" id="hsel">
+        <button class="chip" data-hand="right" type="button">Só mão direita</button>
+        <button class="chip" data-hand="left" type="button">Só mão esquerda</button>
+        <button class="chip" data-hand="any" type="button">Qualquer mão</button>
+        <button class="chip" id="hflip" type="button">Inverter direita/esquerda</button>
+      </div>
       <div class="chips"><button class="btn" id="handbtn" type="button">Ligar rastreamento da mão</button></div>
       <p class="hint" id="handinfo">Aponte a câmera traseira para a sua mão. Pinça (polegar no indicador) sobre uma janela arrasta; pinça no canto de baixo à direita muda o tamanho.</p>
       <p class="hint">Economia: cerca de 10 leituras por segundo com a mão à vista e 3 sem ela. Experimental: baixa o modelo (cerca de 8 MB) na primeira vez, então precisa de internet.</p>
@@ -207,7 +223,7 @@ const BG = {
   texto:'repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 5px,transparent 5px 13px),repeating-linear-gradient(0deg,#f2ede0 0 11px,#b5402e 11px 14px)',
   cam:'#111'
 };
-const DEF = () => ({bg:'rua', bright:100, style:'dark', blur:false, pa:70, c:0, off:6, sel:'caption', lv:{chapter:2, detail:3},
+const DEF = () => ({bg:'rua', bright:100, style:'dark', blur:false, pa:70, c:0, off:6, sel:'caption', hand:'right', flip:false, lens:'wide', zoom:100, lv:{chapter:2, detail:3},
   el:{dot:{on:true,op:100,sc:100,x:14,y:15}, caption:{on:true,op:100,sc:100,x:50,y:84}, toast:{on:false,op:100,sc:100,x:80,y:15},
       photo:{on:false,op:100,sc:100,x:80,y:58}, screen:{on:false,op:100,sc:100,x:27,y:52},
       chapter:{on:false,op:100,sc:75,x:19,y:52}, detail:{on:false,op:100,sc:75,x:83,y:52}}});
@@ -284,7 +300,7 @@ const press = (nodes, test) => nodes.forEach(n => n.setAttribute('aria-pressed',
 
 function render() {
   const r = document.documentElement.style;
-  r.setProperty('--c', S.c); r.setProperty('--off', S.off); r.setProperty('--br', S.bright / 100);
+  r.setProperty('--c', S.c); r.setProperty('--off', S.off); r.setProperty('--br', S.bright / 100); r.setProperty('--z', S.zoom / 100);
   const html = Object.keys(NAMES).filter(k => S.el[k].on).map(elHTML).join('');
   eyes.forEach(e => {
     e.className = 'eye st-' + S.style + (S.blur ? ' blur' : '');
@@ -297,6 +313,10 @@ function render() {
   });
   eL.querySelector('.note').style.display = (S.bg === 'cam' && !stream) ? 'flex' : 'none';
   press($$('#bgs [data-bg]'), n => n.dataset.bg === S.bg);
+  press($$('#hsel [data-hand]'), n => n.dataset.hand === S.hand);
+  $('#hflip').setAttribute('aria-pressed', S.flip ? 'true' : 'false');
+  press($$('#lens [data-lens]'), n => n.dataset.lens === S.lens);
+  rng('zoom', S.zoom, S.zoom + '%');
   press($$('#sts [data-st]'), n => n.dataset.st === S.style);
   $('#bgphoto').setAttribute('aria-pressed', S.bg === 'foto' ? 'true' : 'false');
   $('#blur').setAttribute('aria-pressed', S.blur ? 'true' : 'false');
@@ -343,10 +363,13 @@ function measure() {
 
 // ---- controls ----
 const bind = (id, fn) => $('#' + id).addEventListener('input', e => { fn(Number(e.target.value)); render(); save(); });
-bind('bright', v => S.bright = v); bind('pa', v => S.pa = v); bind('c', v => S.c = v); bind('off', v => S.off = v);
+bind('bright', v => S.bright = v); bind('zoom', v => S.zoom = v); bind('pa', v => S.pa = v); bind('c', v => S.c = v); bind('off', v => S.off = v);
 bind('e-op', v => S.el[S.sel].op = v); bind('e-sc', v => S.el[S.sel].sc = v);
 bind('e-x', v => S.el[S.sel].x = v); bind('e-y', v => S.el[S.sel].y = v);
 $('#sts').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { S.style = b.dataset.st; render(); save(); } });
+$('#lens').addEventListener('click', e => { const b = e.target.closest('[data-lens]'); if (!b) return; S.lens = b.dataset.lens; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if (S.bg === 'cam' || handOn) startCam(); render(); save(); });
+$('#hsel').addEventListener('click', e => { const b = e.target.closest('[data-hand]'); if (b) { S.hand = b.dataset.hand; render(); save(); } });
+$('#hflip').addEventListener('click', () => { S.flip = !S.flip; render(); save(); });
 $('#blur').addEventListener('click', () => { S.blur = !S.blur; render(); save(); });
 $('#bgs').addEventListener('click', e => {
   const b = e.target.closest('[data-bg]'); if (!b) return;
@@ -378,24 +401,58 @@ $('#copy').addEventListener('click', async () => {
 });
 $('#reset').addEventListener('click', () => { S = DEF(); render(); save(); });
 
-// ---- drag to move ----
-let drag = false;
-const mv = e => {
-  const r = eL.getBoundingClientRect(), o = S.el[S.sel];
-  o.x = Math.max(0, Math.min(100, Math.round((e.clientX - r.left) / r.width * 100)));
-  o.y = Math.max(0, Math.min(100, Math.round((e.clientY - r.top) / r.height * 100)));
+// ---- drag any element; two fingers resize ----
+const ptrs = new Map();
+let dk = null, dOff = null, pinch0 = null;
+const frac = e => { const r = eL.getBoundingClientRect(); return {x:(e.clientX - r.left) / r.width, y:(e.clientY - r.top) / r.height}; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist2 = () => { const [a, b] = [...ptrs.values()]; return Math.hypot((a.x - b.x) * eL.clientWidth, (a.y - b.y) * eL.clientHeight) || 1; };
+eL.addEventListener('pointerdown', e => {
+  if (document.body.classList.contains('vr')) return;
+  const f = frac(e);
+  ptrs.set(e.pointerId, f);
+  try { eL.setPointerCapture(e.pointerId); } catch (x) {}
+  if (ptrs.size === 1) {
+    const t2 = hit(f.x, f.y, true);
+    if (t2) { dk = t2.k; S.sel = dk; const o = S.el[dk]; dOff = {x:o.x - f.x * 100, y:o.y - f.y * 100}; render(); }
+  } else if (ptrs.size === 2 && dk) pinch0 = {d:dist2(), sc:S.el[dk].sc};
+});
+eL.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId) || !dk) return;
+  ptrs.set(e.pointerId, frac(e));
+  const o = S.el[dk];
+  if (ptrs.size >= 2 && pinch0) o.sc = clamp(Math.round(pinch0.sc * dist2() / pinch0.d), 50, 160);
+  else if (ptrs.size === 1) { const f = ptrs.get(e.pointerId); o.x = clamp(Math.round(f.x * 100 + dOff.x), 0, 100); o.y = clamp(Math.round(f.y * 100 + dOff.y), 0, 100); }
   render();
+});
+const up = e => {
+  ptrs.delete(e.pointerId); pinch0 = null;
+  if (ptrs.size === 1 && dk) { const f = [...ptrs.values()][0], o = S.el[dk]; dOff = {x:o.x - f.x * 100, y:o.y - f.y * 100}; }
+  if (!ptrs.size) { if (dk) save(); dk = null; }
 };
-eL.addEventListener('pointerdown', e => { if (document.body.classList.contains('vr') || !S.el[S.sel].on) return; drag = true; try { eL.setPointerCapture(e.pointerId); } catch (x) {} mv(e); });
-eL.addEventListener('pointermove', e => { if (drag) mv(e); });
-const end = () => { if (drag) { drag = false; save(); } };
-eL.addEventListener('pointerup', end); eL.addEventListener('pointercancel', end);
+eL.addEventListener('pointerup', up); eL.addEventListener('pointercancel', up);
 
 // ---- camera and goggles mode ----
+async function openCam(w, h, lens) {
+  let s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:30, max:30}}});
+  if (lens === 'wide') {
+    try {
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+      const wd = devs.find(d => /ultra/i.test(d.label));
+      const cur = s.getVideoTracks()[0].getSettings().deviceId;
+      if (wd && wd.deviceId !== cur) {
+        s.getTracks().forEach(t => t.stop());
+        s = await navigator.mediaDevices.getUserMedia({audio:false, video:{deviceId:{exact:wd.deviceId}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:30, max:30}}});
+      }
+    } catch (e) {}
+  }
+  return s;
+}
 async function startCam() {
   try {
-    stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30, max:30}}});
+    stream = await openCam(640, 480, S.lens);
     eyes.forEach(e => { const v = e.querySelector('video'); v.srcObject = stream; v.play().catch(() => {}); });
+    $('#lensinfo').textContent = 'Lente em uso: ' + (stream.getVideoTracks()[0].label || 'câmera');
   } catch (e) { stream = null; }
   render();
 }
@@ -417,11 +474,11 @@ function toEye(p, v) {
   if (va > ea) x = (p.x - .5) / (ea / va) + .5; else y = (p.y - .5) / (va / ea) + .5;
   return {x, y};
 }
-function hit(px, py) {
+function hit(px, py, all) {
   const eye = eL.getBoundingClientRect(), list = [...eL.querySelectorAll('.e')].reverse();
   for (const n of list) {
     const b = n.getBoundingClientRect(), k = n.dataset.k;
-    if (k === 'dot' || !b.width) continue;
+    if ((k === 'dot' && !all) || !b.width) continue;
     const x = (px * eye.width + eye.left - b.left) / b.width, y = (py * eye.height + eye.top - b.top) / b.height;
     if (x >= 0 && x <= 1 && y >= 0 && y <= 1) return {k, resize: x > .72 && y > .72};
   }
@@ -453,7 +510,14 @@ function handLoop() {
   if (v.readyState >= 2 && v.currentTime !== lastVT) {
     lastVT = v.currentTime;
     let lm = null;
-    try { const r = hdet.detectForVideo(v, performance.now()); lm = r.landmarks && r.landmarks[0]; } catch (e) {}
+    try {
+      const r = hdet.detectForVideo(v, performance.now()), hs = r.handedness || r.handednesses || [];
+      const want = S.hand === 'any' ? null : ((S.hand === 'right') !== S.flip ? 'Left' : 'Right');  // rear camera is not mirrored, so labels are swapped
+      for (let i = 0; i < (r.landmarks || []).length; i++) {
+        const lab = hs[i] && hs[i][0] && hs[i][0].categoryName;
+        if (!want || lab === want) { lm = r.landmarks[i]; break; }
+      }
+    } catch (e) {}
     hMiss = lm ? 0 : hMiss + 1;
     onHand(lm, v);
   }
@@ -470,7 +534,7 @@ async function toggleHand() {
       const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
       const M = await import(V + '/vision_bundle.mjs');
       const fs = await M.FilesetResolver.forVisionTasks(V + '/wasm');
-      hdet = await M.HandLandmarker.createFromOptions(fs, {baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate:'GPU'}, runningMode:'VIDEO', numHands:1});
+      hdet = await M.HandLandmarker.createFromOptions(fs, {baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate:'GPU'}, runningMode:'VIDEO', numHands:2});
     }
   } catch (e) { b.textContent = 'Ligar rastreamento da mão'; hinfo('Não consegui ligar: ' + (e && e.message || e)); return; }
   handOn = true; hMiss = 0; b.textContent = 'Desligar rastreamento da mão'; hinfo('Mão: procurando…'); handLoop();
