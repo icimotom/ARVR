@@ -59,6 +59,11 @@ button,input,select{font:inherit}
     <small>Digite só aqui, nunca no chat nem no arquivo. Fica guardada só neste celular.</small>
   </div>
   <div class="f">
+    <label for="nvproxy">Endereço do intermediário (Worker)</label>
+    <input id="nvproxy" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://nome.usuario.workers.dev">
+    <small>Necessário porque o navegador não fala direto com a NVIDIA.</small>
+  </div>
+  <div class="f">
     <label for="nvmodel">Modelo de texto da NVIDIA</label>
     <input id="nvmodel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="nvidia/nemotron-3.5-bolt-e4b">
   </div>
@@ -86,6 +91,18 @@ button,input,select{font:inherit}
       <option value="lo">Econômica — 640×480, 30 fps</option>
       <option value="hi">Melhor imagem — 1280×720, 30 fps</option>
     </select>
+  </div>
+  <div class="f">
+    <label for="lens">Lente da câmera</label>
+    <select id="lens">
+      <option value="wide">Ultra-angular (enxerga mais, melhor para o óculos)</option>
+      <option value="main">Principal (mais zoom)</option>
+    </select>
+  </div>
+  <div class="f">
+    <label for="zoom">Zoom da imagem <small id="zoomv"></small></label>
+    <input id="zoom" type="range" min="60" max="130" step="5" value="100">
+    <small>Abaixo de 100% mostra mais do mundo, com bordas pretas. Acima aproxima.</small>
   </div>
   <div class="row"><input id="tts" type="checkbox" checked><label for="tts">Ler as respostas em voz alta</label></div>
   <div class="row"><button id="tv" type="button">Testar a voz</button><small>Toque e confira se você ouve. Se ficar mudo: aumente o volume e desligue o modo silencioso (botão lateral do iPhone).</small></div>
@@ -141,7 +158,7 @@ button,input,select{font:inherit}
 .in{position:absolute;inset:0;transform:translateX(var(--sx))}
 .eye.l .in{--sx:var(--c)}
 .eye.r .in{--sx:calc(-1 * var(--c))}
-.in video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
+.in video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111;transform:scale(var(--z,1))}
 .hud{position:absolute;inset:0;transform:translateX(var(--hx));pointer-events:none;font-size:calc(14px * var(--scale));line-height:1.35}
 .eye.l .hud{--hx:var(--off)}
 .eye.r .hud{--hx:calc(-1 * var(--off))}
@@ -186,7 +203,7 @@ let cfg = {};
 try { cfg = JSON.parse(localStorage.getItem('claude-oculos') || '{}'); } catch (e) {}
 const save = () => { try { localStorage.setItem('claude-oculos', JSON.stringify(cfg)); } catch (e) {} };
 
-const ids = ['prov','nvkey','nvmodel','nvvision','key','model','res','tts','walk','always','c','off','suby','scale'];
+const ids = ['lens','zoom','prov','nvkey','nvproxy','nvmodel','nvvision','key','model','res','tts','walk','always','c','off','suby','scale'];
 for (const id of ids) {
   const el = $('#' + id);
   if (cfg[id] === undefined) continue;
@@ -202,9 +219,10 @@ function labels() {
   $('#cv').textContent = '(' + $('#c').value + ')';
   $('#offv').textContent = '(' + $('#off').value + ')';
   $('#subyv').textContent = '(' + $('#suby').value + '%)';
+  $('#zoomv').textContent = '(' + $('#zoom').value + '%)';
   $('#scalev').textContent = '(' + Number($('#scale').value).toFixed(1) + '×)';
 }
-['c','off','suby','scale'].forEach(id => $('#' + id).addEventListener('input', labels));
+['c','off','suby','scale','zoom'].forEach(id => $('#' + id).addEventListener('input', labels));
 labels();
 
 function applyLayout() {
@@ -213,6 +231,7 @@ function applyLayout() {
   r.setProperty('--off', (Number(cfg.off) || 0) + 'px');
   r.setProperty('--suby', (Number(cfg.suby) || 16) + '%');
   r.setProperty('--scale', Number(cfg.scale) || 1);
+  r.setProperty('--z', (Number(cfg.zoom) || 100) / 100);
 }
 
 // ---- What is drawn on top of the world ----
@@ -250,11 +269,27 @@ const hasKey = () => !!(cfg.prov === 'nvidia' ? cfg.nvkey : cfg.key);
 const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // ---- Camera ----
+async function openCam(w, h, lens) {
+  let s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:30, max:30}}});
+  if (lens === 'wide') {
+    try {
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+      const wd = devs.find(d => /ultra/i.test(d.label));
+      const cur = s.getVideoTracks()[0].getSettings().deviceId;
+      if (wd && wd.deviceId !== cur) {
+        s.getTracks().forEach(t => t.stop());
+        s = await navigator.mediaDevices.getUserMedia({audio:false, video:{deviceId:{exact:wd.deviceId}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:30, max:30}}});
+      }
+    } catch (e) {}
+  }
+  return s;
+}
 async function startCam() {
   const [w, h] = cfg.res === 'hi' ? [1280, 720] : [640, 480];
   try {
-    st.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:30, max:30}}});
+    st.stream = await openCam(w, h, cfg.lens);
     vids.forEach(v => { v.srcObject = st.stream; v.play().catch(() => {}); });
+    toast('Lente: ' + (st.stream.getVideoTracks()[0].label || 'câmera'), 3500);
   } catch (e) {
     toast('Câmera não abriu (' + e.name + ')', 8000);
   }
@@ -401,7 +436,7 @@ async function askNvidia(text, img) {
     : {role:'user', content:text};
   // vision models often accept only the current turn with the image
   const msgs = img ? [{role:'system', content:SYS}, last] : [{role:'system', content:SYS}, ...past, last];
-  const call = async extra => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+  const call = async extra => fetch(cfg.nvproxy || 'https://integrate.api.nvidia.com/v1/chat/completions', {
     method:'POST',
     headers:{'content-type':'application/json', 'authorization':'Bearer ' + cfg.nvkey, 'accept':'application/json'},
     body:JSON.stringify({model, messages:msgs, max_tokens:700, temperature:0.6, stream:false, ...extra})
@@ -414,7 +449,7 @@ async function askNvidia(text, img) {
     r = await call(extra);
     if (r.status === 400 && Object.keys(extra).length) r = await call({});
   } catch (e) {
-    throw new Error('o navegador bloqueou o acesso à NVIDIA (CORS) ou está sem internet');
+    throw new Error(cfg.nvproxy ? 'o intermediário não respondeu: confira o endereço e a internet' : 'o navegador bloqueou o acesso à NVIDIA (CORS): preencha o endereço do intermediário');
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.detail || (j.error && j.error.message) || j.title || ('HTTP ' + r.status));
