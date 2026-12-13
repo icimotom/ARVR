@@ -56,7 +56,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 #eR{display:none}
 .in{position:absolute;inset:0;transform:translateX(calc(var(--c) * .25cqw))}
 #eR .in{transform:translateX(calc(var(--c) * -.25cqw))}
-.in video,.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--br))}
+.in video,.bg,.pc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--br))}
+.pc{display:none}
 .in video{transform:scale(var(--z,1))}
 .layer{position:absolute;inset:0;transform:translateX(calc(var(--off) * .25cqw))}
 #eR .layer{transform:translateX(calc(var(--off) * -.25cqw))}
@@ -88,6 +89,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .det{width:42cqw}
 .det img,.det .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .det .ft{font-size:2.3cqw;padding:1cqw 2cqw;color:#cfc8be}
+.lupa{width:30cqw;aspect-ratio:1;border-radius:50%;overflow:hidden;border:.7cqw solid #4fd1a5;box-shadow:0 0 0 .3cqw rgba(0,0,0,.55);background:#111}
+.lupa canvas{display:block;width:100%;height:100%}
 .hand{position:absolute;width:4.4cqw;height:4.4cqw;border:.6cqw solid #4fd1a5;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;background:rgba(79,209,165,.12)}
 .hand.pin{background:#4fd1a5}
 .note{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:6cqw;background:rgba(0,0,0,.55);font-size:3.4cqw;pointer-events:none}
@@ -108,8 +111,8 @@ body.vr .e.sel{outline:none}
 
   <div id="stagebox">
     <div id="stage">
-      <div class="eye" id="eL"><div class="in"><video muted playsinline autoplay></video><div class="bg"></div><div class="note">Toque em “Câmera” abaixo para permitir</div><div class="layer"></div><div class="hand" hidden></div></div></div>
-      <div class="eye" id="eR"><div class="in"><video muted playsinline autoplay></video><div class="bg"></div><div class="layer"></div><div class="hand" hidden></div></div></div>
+      <div class="eye" id="eL"><div class="in"><video muted playsinline autoplay></video><canvas class="pc"></canvas><div class="bg"></div><div class="note">Toque em “Câmera” abaixo para permitir</div><div class="layer"></div><div class="hand" hidden></div></div></div>
+      <div class="eye" id="eR"><div class="in"><video muted playsinline autoplay></video><canvas class="pc"></canvas><div class="bg"></div><div class="layer"></div><div class="hand" hidden></div></div></div>
       <div class="rot">Gire o celular deitado e coloque no óculos.</div>
     </div>
     <p class="hint" style="margin-top:8px;text-align:center">Arraste qualquer elemento direto na imagem; com dois dedos sobre ele, o tamanho muda. No modo óculos, toque na tela para voltar.</p>
@@ -127,6 +130,7 @@ body.vr .e.sel{outline:none}
     <section class="sec"><h2>Fundo (o mundo)</h2>
       <div class="chips" id="bgs">
         <button class="chip" data-bg="cam" type="button">Câmera</button>
+        <button class="chip" data-bg="mundo" type="button">Mundo miúdo (teste)</button>
         <button class="chip" data-bg="claro" type="button">Claro</button>
         <button class="chip" data-bg="escuro" type="button">Escuro</button>
         <button class="chip" data-bg="rua" type="button">Rua ao sol</button>
@@ -146,9 +150,31 @@ body.vr .e.sel{outline:none}
       <p class="hint" id="lensinfo">A ultra-angular enxerga bem mais e parece mais natural no óculos. O nome da lente em uso aparece aqui.</p>
     </section>
 
+    <section class="sec"><h2>Resolução do fundo e lupa</h2>
+      <p class="hint">Fundo: a imagem do mundo em baixa qualidade. Janelas e textos continuam nítidos porque o celular os desenha na resolução da tela. A lupa é uma janela redonda (ligue em Elementos) que mostra o mesmo ponto em alta resolução e você arrasta. Vale para o fundo Câmera ou Mundo miúdo.</p>
+      <div class="chips" id="bgres">
+        <button class="chip" data-res="0" type="button">160×120</button>
+        <button class="chip" data-res="1" type="button">320×240</button>
+        <button class="chip" data-res="2" type="button">640×480</button>
+        <button class="chip" data-res="3" type="button">1280×960</button>
+      </div>
+      <div class="chips" id="lz">
+        <button class="chip" data-lz="1" type="button">Lupa 1× (só nitidez)</button>
+        <button class="chip" data-lz="2" type="button">Lupa 2×</button>
+        <button class="chip" data-lz="3" type="button">Lupa 3×</button>
+      </div>
+      <section class="meter" aria-live="polite">
+        <div class="m" id="m4"><span>Captura no Safari (esta página)</span><b>0%</b><div class="bar"><i></i></div></div>
+        <div class="m" id="m5"><span>Captura num app nativo (estimativa)</span><b>0%</b><div class="bar"><i></i></div></div>
+        <p class="hint" id="resinfo"></p>
+      </section>
+    </section>
+
     <section class="sec"><h2>Combinações prontas</h2>
       <div class="chips" id="pres">
         <button class="chip" data-pre="livre" type="button">Livre</button>
+        <button class="chip" data-pre="nitidez" type="button">Janelas nítidas, fundo ruim</button>
+        <button class="chip" data-pre="fovea" type="button">Fundo ruim + lupa</button>
         <button class="chip" data-pre="conversa" type="button">Conversa</button>
         <button class="chip" data-pre="painel" type="button">Painel ao lado</button>
         <button class="chip" data-pre="janelas" type="button">Janelas: texto e imagem</button>
@@ -215,7 +241,7 @@ body.vr .e.sel{outline:none}
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const eL = $('#eL'), eR = $('#eR'), eyes = [eL, eR];
-const NAMES = {dot:'Status (ponto)', caption:'Legenda', toast:'Notificação', photo:'Foto', screen:'Tela do computador', chapter:'Janela: capítulo de livro', detail:'Janela: imagem com detalhe'};
+const NAMES = {lupa:'Lupa (alta resolução)', dot:'Status (ponto)', caption:'Legenda', toast:'Notificação', photo:'Foto', screen:'Tela do computador', chapter:'Janela: capítulo de livro', detail:'Janela: imagem com detalhe'};
 const BG = {
   claro:'linear-gradient(#f7f5ef,#d9d4c8)',
   escuro:'#0b0b0d',
@@ -223,17 +249,17 @@ const BG = {
   texto:'repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 5px,transparent 5px 13px),repeating-linear-gradient(0deg,#f2ede0 0 11px,#b5402e 11px 14px)',
   cam:'#111'
 };
-const DEF = () => ({bg:'rua', bright:100, style:'dark', blur:false, pa:70, c:0, off:6, sel:'caption', hand:'right', flip:false, lens:'wide', zoom:100, lv:{chapter:2, detail:3},
+const DEF = () => ({bg:'rua', bright:100, style:'dark', blur:false, pa:70, c:0, off:6, sel:'caption', hand:'right', flip:false, lens:'wide', zoom:100, bgres:2, lz:1, lv:{chapter:2, detail:3},
   el:{dot:{on:true,op:100,sc:100,x:14,y:15}, caption:{on:true,op:100,sc:100,x:50,y:84}, toast:{on:false,op:100,sc:100,x:80,y:15},
       photo:{on:false,op:100,sc:100,x:80,y:58}, screen:{on:false,op:100,sc:100,x:27,y:52},
-      chapter:{on:false,op:100,sc:75,x:19,y:52}, detail:{on:false,op:100,sc:75,x:83,y:52}}});
+      chapter:{on:false,op:100,sc:75,x:19,y:52}, detail:{on:false,op:100,sc:75,x:83,y:52}, lupa:{on:false,op:100,sc:100,x:50,y:56}}});
 let S = DEF();
 try {
   const v = JSON.parse(localStorage.getItem('ar-lab') || 'null');
   if (v) { const d = DEF(); S = Object.assign(d, v, {el:d.el, lv:Object.assign(d.lv, v.lv)}); for (const k in S.el) Object.assign(S.el[k], v.el && v.el[k]); }
 } catch (e) {}
 const save = () => { try { localStorage.setItem('ar-lab', JSON.stringify(S)); } catch (e) {} };
-let stream = null, photoURL = '', bgURL = '', wake = null;
+let stream = null, photoURL = '', bgURL = '', wake = null, handOn = false, camIdx = -1, camBusy = false;
 
 const CH = {t:'Capítulo 3 · O farol de vidro', p:[
  'Marta chegou ao cais quando a névoa ainda dormia sobre a água. Ninguém na vila lembrava quem havia construído o farol de vidro, mas todos juravam que ele acendia sozinho nas noites sem lua. Ela subiu os cento e doze degraus contando em voz baixa, como o avô lhe ensinara, para que o medo tivesse o que fazer enquanto o corpo trabalhava.',
@@ -287,9 +313,10 @@ const inner = k => ({
   photo: photoURL ? '<img alt="" src="' + photoURL + '">' : '<div class="ph"></div>',
   chapter:'<div class="tt"><span>Livro</span><span>nível ' + S.lv.chapter + '</span></div><div class="tx"><div class="cl" style="--ln:' + CHL[S.lv.chapter - 1].ln + '"><h3>' + CH.t + '</h3>' + CH.p.map(p => '<p>' + p + '</p>').join('') + '</div></div>',
   detail:'<div class="tt"><span>Imagem</span><span>nível ' + S.lv.detail + '</span></div>' + (imgURL[S.lv.detail - 1] ? '<img alt="" src="' + imgURL[S.lv.detail - 1] + '">' : '<div class="ph"></div>') + '<div class="ft">' + IMG[S.lv.detail - 1] + '×' + IMG[S.lv.detail - 1] + ' px</div>',
+  lupa:'<canvas class="lc" width="64" height="64"></canvas>',
   screen:'<div class="bar2"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="ln m"></div><div class="ln"></div>'
 }[k]);
-const CLS = {dot:'dot', caption:'cap p', toast:'toast p', photo:'photo', screen:'screen', chapter:'win chap', detail:'win det'};
+const CLS = {lupa:'lupa', dot:'dot', caption:'cap p', toast:'toast p', photo:'photo', screen:'screen', chapter:'win chap', detail:'win det'};
 function elHTML(k) {
   const o = S.el[k];
   const eff = (k === 'caption' || k === 'toast') ? (o.op / 100) * (S.style === 'clear' ? 0.3 : S.pa / 100) : o.op / 100;
@@ -307,8 +334,11 @@ function render() {
     e.style.setProperty('--pa', S.pa / 100);
     const bg = e.querySelector('.bg');
     bg.style.background = (S.bg === 'foto' && bgURL) ? 'center/cover url(' + bgURL + ')' : (BG[S.bg] || BG.cam);
-    bg.style.display = S.bg === 'cam' ? 'none' : 'block';
-    e.querySelector('video').style.opacity = (S.bg === 'cam' && stream) ? '1' : '0';
+    bg.style.display = (S.bg === 'cam' || S.bg === 'mundo') ? 'none' : 'block';
+    const pcOn = usePC(), pc = e.querySelector('.pc');
+    pc.style.display = pcOn ? 'block' : 'none';
+    pc.style.transform = S.bg === 'cam' ? 'scale(' + S.zoom / 100 + ')' : 'none';
+    e.querySelector('video').style.opacity = (S.bg === 'cam' && stream && !pcOn) ? '1' : '0';
     e.querySelector('.layer').innerHTML = html;
   });
   eL.querySelector('.note').style.display = (S.bg === 'cam' && !stream) ? 'flex' : 'none';
@@ -316,6 +346,8 @@ function render() {
   press($$('#hsel [data-hand]'), n => n.dataset.hand === S.hand);
   $('#hflip').setAttribute('aria-pressed', S.flip ? 'true' : 'false');
   press($$('#lens [data-lens]'), n => n.dataset.lens === S.lens);
+  press($$('#bgres [data-res]'), n => Number(n.dataset.res) === S.bgres);
+  press($$('#lz [data-lz]'), n => Number(n.dataset.lz) === S.lz);
   rng('zoom', S.zoom, S.zoom + '%');
   press($$('#sts [data-st]'), n => n.dataset.st === S.style);
   $('#bgphoto').setAttribute('aria-pressed', S.bg === 'foto' ? 'true' : 'false');
@@ -335,6 +367,9 @@ function render() {
   }
   $('#cfg').value = JSON.stringify(S, null, 1);
   requestAnimationFrame(measure);
+  if (stream && !camBusy && camIdx !== capIdx() && (S.bg === 'cam' || handOn)) startCam();
+  const s0 = src(); if (s0 && usePC()) drawPC(s0);
+  drawLupa(s0); costUI(s0); kick();
 }
 
 function measure() {
@@ -381,12 +416,14 @@ $('#lods').addEventListener('click', e => { const b = e.target.closest('[data-lv
 $('#elist').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { S.sel = b.dataset.sel; render(); save(); } });
 $('#elist').addEventListener('change', e => { const k = e.target.dataset.on; if (k) { S.el[k].on = e.target.checked; if (e.target.checked) S.sel = k; render(); save(); } });
 const PRE = {
-  livre:{dot:1}, conversa:{dot:1, caption:1}, painel:{dot:1, caption:1, photo:1}, janelas:{dot:1, chapter:1, detail:1}, completo:{dot:1, caption:1, toast:1, photo:1, screen:1, chapter:1, detail:1}
+  livre:{dot:1}, nitidez:{dot:1, chapter:1, detail:1, bg:'mundo', bgres:0}, fovea:{dot:1, lupa:1, bg:'mundo', bgres:0, lz:1}, conversa:{dot:1, caption:1}, painel:{dot:1, caption:1, photo:1}, janelas:{dot:1, chapter:1, detail:1}, completo:{dot:1, caption:1, toast:1, photo:1, screen:1, chapter:1, detail:1}
 };
 $('#pres').addEventListener('click', e => {
   const b = e.target.closest('[data-pre]'); if (!b) return;
   const p = PRE[b.dataset.pre];
   for (const k in S.el) S.el[k].on = !!p[k];
+  if (p.bg) S.bg = p.bg; if (p.bgres != null) S.bgres = p.bgres; if (p.lz) S.lz = p.lz;
+  if (S.bg === 'cam' && !stream) startCam();
   render(); save();
 });
 function pick(inp, fn) { inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) fn(URL.createObjectURL(f)); inp.value = ''; }; }
@@ -432,6 +469,113 @@ const up = e => {
 };
 eL.addEventListener('pointerup', up); eL.addEventListener('pointercancel', up);
 
+// ---- low-res world, sharp windows, and the high-res lens ----
+const RES = [[160,120],[320,240],[640,480],[1280,960]], BASE = 1280 * 960;
+let worldC = null, loopT = 0, frameN = 0;
+function world() {
+  if (worldC) return worldC;
+  const c = worldC = document.createElement('canvas'); c.width = 1280; c.height = 960;
+  const g = c.getContext('2d'), R = rnd(3);
+  let f = g.createLinearGradient(0, 0, 0, 960); f.addColorStop(0, '#d9d2c3'); f.addColorStop(.58, '#bdb3a0'); f.addColorStop(.58, '#7b5a3c'); f.addColorStop(1, '#4e3823');
+  g.fillStyle = f; g.fillRect(0, 0, 1280, 960);
+  g.fillStyle = '#f8f6f0'; g.fillRect(150, 50, 330, 520); g.strokeStyle = '#333'; g.lineWidth = 3; g.strokeRect(150, 50, 330, 520);
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  let y = 60; const L1 = 'EFPTOZLDCH';
+  for (const s of [96, 64, 44, 32, 22, 16, 12, 9]) {
+    y += s * 1.08; let ln = ''; const n = Math.max(1, Math.min(7, Math.floor(300 / (s * .9))));
+    for (let i = 0; i < n; i++) ln += L1[R() * 10 | 0] + ' ';
+    g.font = 'bold ' + s + 'px sans-serif'; g.fillText(ln.trim(), 315, y); y += s * .22;
+  }
+  g.beginPath(); g.arc(800, 170, 108, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#222'; g.stroke();
+  g.fillStyle = '#222'; g.font = '16px sans-serif';
+  for (let h = 1; h <= 12; h++) { const a = h / 12 * 6.2832 - 1.5708; g.fillText(h, 800 + Math.cos(a) * 86, 176 + Math.sin(a) * 86); }
+  g.lineWidth = 5; g.beginPath(); g.moveTo(800, 170); g.lineTo(800 + Math.cos(-.2) * 60, 170 + Math.sin(-.2) * 60); g.stroke();
+  g.lineWidth = 3; g.beginPath(); g.moveTo(800, 170); g.lineTo(800 + Math.cos(2.2) * 90, 170 + Math.sin(2.2) * 90); g.stroke();
+  g.save(); g.translate(1010, 650); g.rotate(-.09);
+  g.fillStyle = '#0b0b0d'; g.beginPath(); g.roundRect(-125, -215, 250, 430, 26); g.fill();
+  g.fillStyle = '#f4f6fa'; g.beginPath(); g.roundRect(-112, -200, 224, 400, 16); g.fill();
+  g.textAlign = 'left'; g.fillStyle = '#111'; g.font = 'bold 20px sans-serif'; g.fillText('09:41', -98, -170);
+  g.fillStyle = '#d6e7ff'; g.beginPath(); g.roundRect(-98, -150, 170, 38, 10); g.fill();
+  g.fillStyle = '#123'; g.font = '14px sans-serif'; g.fillText('Ana: chego em 5 min', -90, -126);
+  g.fillStyle = '#e8e8ec'; g.beginPath(); g.roundRect(-72, -100, 170, 38, 10); g.fill();
+  g.fillStyle = '#123'; g.fillText('Reuniao as 14h, sala 3', -64, -76);
+  g.font = '9px sans-serif'; g.fillStyle = '#444';
+  for (let i = 0; i < 18; i++) g.fillText('mensagem curta de teste numero ' + (i + 1) + ' com letras bem pequenas', -98, -40 + i * 12);
+  g.restore();
+  g.fillStyle = '#f2ecdc'; g.fillRect(180, 650, 270, 250); g.fillRect(455, 650, 270, 250);
+  g.fillStyle = '#2a2520'; g.textAlign = 'left'; g.font = 'bold 15px serif'; g.fillText('Capitulo 3 · O farol de vidro', 196, 676);
+  g.font = '10.5px serif';
+  const TX = 'Marta chegou ao cais quando a nevoa ainda dormia sobre a agua. Ninguem na vila lembrava quem havia construido o farol de vidro, mas todos juravam que ele acendia sozinho nas noites sem lua.'.split(' ');
+  for (let p = 0; p < 2; p++) { let yy = 700 + (p ? -24 : 0), line = ''; const x0 = p ? 470 : 196;
+    for (let w = 0; w < 160; w++) { const wd = TX[w % TX.length]; if (g.measureText(line + wd).width > 235) { g.fillText(line, x0, yy); yy += 14; line = ''; if (yy > 890) break; } line += wd + ' '; } }
+  g.fillStyle = '#e8e2d4'; g.beginPath(); g.arc(850, 850, 46, 0, 7); g.fill(); g.fillStyle = '#3b2412'; g.beginPath(); g.arc(850, 850, 36, 0, 7); g.fill();
+  return c;
+}
+const capIdx = () => Math.max(S.bg === 'cam' ? S.bgres : 0, (S.bg === 'cam' && S.el.lupa.on) ? 3 : 0, handOn ? 2 : 0);
+const usePC = () => S.bg === 'mundo' || (S.bg === 'cam' && !!stream && capIdx() > S.bgres);
+function src() {
+  if (S.bg === 'mundo') { const c = world(); return {el:c, w:c.width, h:c.height}; }
+  const v = eL.querySelector('video');
+  if (S.bg === 'cam' && stream && v.videoWidth) return {el:v, w:v.videoWidth, h:v.videoHeight};
+  return null;
+}
+function drawPC(s0) {
+  const w = Math.min(RES[S.bgres][0], s0.w), h = Math.round(w * s0.h / s0.w), key = S.bg + w + 'x' + h;
+  eyes.forEach(e => {
+    if (e !== eL && !e.offsetParent) return;
+    const c = e.querySelector('.pc');
+    if (S.bg === 'mundo' && c.dataset.k === key) return;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(s0.el, 0, 0, w, h); c.dataset.k = key;
+  });
+}
+function lupaSide(s0) {
+  const ew = eL.clientWidth, eh = eL.clientHeight, o = S.el.lupa;
+  s0 = s0 || {w:1280, h:960};
+  const sc = Math.max(ew / s0.w, eh / s0.h) * (S.bg === 'cam' ? S.zoom / 100 : 1);
+  return Math.min(ew * 0.30 * o.sc / 100 / (sc * S.lz), s0.w, s0.h);
+}
+function drawLupa(s0) {
+  const o = S.el.lupa; if (!o.on) return;
+  const ew = eL.clientWidth, eh = eL.clientHeight; if (!ew) return;
+  eyes.forEach(e => {
+    if (e !== eL && !e.offsetParent) return;
+    const c = e.querySelector('.lc'); if (!c) return;
+    const D = ew * 0.30 * o.sc / 100, n = clamp(Math.round(D * (window.devicePixelRatio || 1)), 64, 512);
+    if (c.width !== n) c.width = c.height = n;
+    const g = c.getContext('2d');
+    if (!s0) {
+      g.fillStyle = '#1a1917'; g.fillRect(0, 0, n, n); g.fillStyle = '#ddd'; g.textAlign = 'center'; g.font = (n / 9 | 0) + 'px sans-serif';
+      const ms = S.bg === 'cam' ? ['Aguardando', 'a câmera'] : ['Fundo: Câmera', 'ou Mundo miúdo'];
+      g.fillText(ms[0], n / 2, n / 2 - 4); g.fillText(ms[1], n / 2, n / 2 + n / 8); return;
+    }
+    const sc = Math.max(ew / s0.w, eh / s0.h) * (S.bg === 'cam' ? S.zoom / 100 : 1), side = lupaSide(s0);
+    const cx = clamp((o.x / 100 * ew - ew / 2) / sc + s0.w / 2, side / 2, s0.w - side / 2), cy = clamp((o.y / 100 * eh - eh / 2) / sc + s0.h / 2, side / 2, s0.h - side / 2);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(s0.el, cx - side / 2, cy - side / 2, side, side, 0, 0, n, n);
+  });
+}
+function costUI(s0) {
+  const [rw, rh] = RES[S.bgres], bgpx = rw * rh, on = S.el.lupa.on && (S.bg === 'cam' || S.bg === 'mundo');
+  const side = on ? lupaSide(s0) : 0, crop = side * side;
+  const web = (S.bg === 'cam' || S.bg === 'mundo') ? RES[S.bg === 'cam' ? capIdx() : (on ? 3 : S.bgres)][0] * RES[S.bg === 'cam' ? capIdx() : (on ? 3 : S.bgres)][1] : bgpx;
+  const nat = bgpx + crop, pw = web / BASE * 100, pn = nat / BASE * 100;
+  const set = (id, v) => { const m = $(id); m.querySelector('b').textContent = Math.round(v) + '%'; m.querySelector('i').style.width = Math.min(100, v) + '%'; m.className = 'm' + (v > 85 ? ' bad' : v > 40 ? ' warn' : ''); };
+  set('#m4', pw); set('#m5', pn);
+  $('#resinfo').textContent = 'Fundo ' + rw + '×' + rh + ' (' + (bgpx / 1e6).toFixed(2) + ' Mpx)' + (on ? ' e lupa lendo um recorte de ' + Math.round(side) + '×' + Math.round(side) + ' px do sensor (' + (crop / 1e6).toFixed(2) + ' Mpx)' : '') + '. Os percentuais comparam com captar tudo em 1280×960 (' + (BASE / 1e6).toFixed(2) + ' Mpx por quadro). No Safari a câmera inteira precisa ficar em alta enquanto a lupa estiver ligada. Num app nativo, só o recorte seria lido. Valores proporcionais ao número de pixels, não medidos: a energia real não é exatamente proporcional.';
+}
+const needLoop = () => S.bg === 'cam' && !!stream && (usePC() || S.el.lupa.on);
+function kick() { if (!loopT && needLoop()) loopT = setTimeout(tick, 66); }
+function tick() {
+  loopT = 0; if (!needLoop()) return;
+  const s0 = src();
+  if (s0) { if (usePC()) drawPC(s0); drawLupa(s0); if (++frameN % 15 === 0) costUI(s0); }
+  loopT = setTimeout(tick, 66);
+}
+$('#bgres').addEventListener('click', e => { const b = e.target.closest('[data-res]'); if (b) { S.bgres = Number(b.dataset.res); render(); save(); } });
+$('#lz').addEventListener('click', e => { const b = e.target.closest('[data-lz]'); if (b) { S.lz = Number(b.dataset.lz); render(); save(); } });
+
 // ---- camera and goggles mode ----
 async function openCam(w, h, lens) {
   let s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:30, max:30}}});
@@ -449,11 +593,17 @@ async function openCam(w, h, lens) {
   return s;
 }
 async function startCam() {
+  if (camBusy) return;
+  camBusy = true;
   try {
-    stream = await openCam(640, 480, S.lens);
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    const idx = capIdx(); camIdx = idx;
+    stream = await openCam(RES[idx][0], RES[idx][1], S.lens);
     eyes.forEach(e => { const v = e.querySelector('video'); v.srcObject = stream; v.play().catch(() => {}); });
-    $('#lensinfo').textContent = 'Lente em uso: ' + (stream.getVideoTracks()[0].label || 'câmera');
+    const st = stream.getVideoTracks()[0].getSettings();
+    $('#lensinfo').textContent = 'Lente em uso: ' + (stream.getVideoTracks()[0].label || 'câmera') + ' · captura ' + (st.width || RES[idx][0]) + '×' + (st.height || RES[idx][1]);
   } catch (e) { stream = null; }
+  camBusy = false;
   render();
 }
 async function lock() { try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
@@ -465,7 +615,7 @@ $('#stage').addEventListener('click', () => {
   wake = null; setTimeout(measure, 60);
 });
 // ---- hand tracking: pinch to drag, pinch on the bottom-right corner to resize ----
-let hdet = null, handOn = false, hMiss = 0, lastVT = -1, pin = null;
+let hdet = null, hMiss = 0, lastVT = -1, pin = null;
 const hands = eyes.map(e => e.querySelector('.hand'));
 const hinfo = t => { $('#handinfo').textContent = t; };
 function toEye(p, v) {
