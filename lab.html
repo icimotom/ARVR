@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Laboratório de interface</title>
+<style>
+:root{--ink:#f4f1ea;--muted:#a8a29a;--accent:#e08a66;--line:#2a2724;--card:#141210;--c:0;--off:6;--br:1}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{background:#000;color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{display:grid;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));max-width:1100px;margin:0 auto}
+@media (min-width:760px) and (orientation:landscape){#app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#app header{grid-column:1/3}#stagebox{position:sticky;top:12px}}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:24px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+h2{font-size:15px;font-weight:700;margin:0 0 8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #3a3632;background:var(--card);font-weight:600;cursor:pointer}
+.btn.go{background:var(--accent);border-color:var(--accent);color:#1a0f0a;font-weight:700}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hint{color:var(--muted);font-size:13px}
+.sec{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #3a3632;background:var(--card);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1a0f0a;font-weight:700}
+.rng{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px}
+.rng input{width:100%;accent-color:var(--accent);height:32px}
+.rng output{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.erow{display:flex;align-items:center;gap:10px;min-height:44px}
+.erow input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.erow button{flex:1;text-align:left;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #3a3632;background:var(--card);cursor:pointer}
+.erow button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.meter{display:grid;gap:10px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.m{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:4px 8px;align-items:center}
+.m b{text-align:right;font-variant-numeric:tabular-nums}
+.m .bar{grid-column:1/3;height:8px;border-radius:4px;background:#2a2724;overflow:hidden}
+.m .bar i{display:block;height:100%;width:0;background:#4fd1a5}
+.m.warn .bar i{background:#f2b632}.m.bad .bar i{background:#ef6a4c}
+#verdict{font-weight:600}
+textarea{width:100%;height:120px;border-radius:10px;border:1px solid #3a3632;background:var(--card);padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+</style>
+
+<style>
+#stage{position:relative;display:flex;width:min(100%,calc(62vh * 1.08));aspect-ratio:1.08/1;margin:0 auto;background:#000;overflow:hidden;border-radius:14px;touch-action:none;-webkit-user-select:none;user-select:none}
+.eye{position:relative;flex:1 1 50%;overflow:hidden;container-type:size}
+#eR{display:none}
+.in{position:absolute;inset:0;transform:translateX(calc(var(--c) * .25cqw))}
+#eR .in{transform:translateX(calc(var(--c) * -.25cqw))}
+.in video,.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(var(--br))}
+.layer{position:absolute;inset:0;transform:translateX(calc(var(--off) * .25cqw))}
+#eR .layer{transform:translateX(calc(var(--off) * -.25cqw))}
+.e{position:absolute;transform:translate(-50%,-50%) scale(var(--s,1));font-size:3.4cqw;line-height:1.35;pointer-events:none}
+.e.sel{outline:1.5px dashed rgba(224,138,102,.95);outline-offset:3px}
+.dot{display:flex;align-items:center;gap:1.2cqw;font-weight:600;font-size:3cqw;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap}
+.dot i{width:2.6cqw;height:2.6cqw;border-radius:50%;background:#ef6a4c;box-shadow:0 0 0 .5cqw rgba(0,0,0,.5)}
+.cap{width:70cqw;text-align:center;padding:1.6cqw 2.6cqw;border-radius:2.4cqw}
+.toast{width:36cqw;padding:1.4cqw 2.2cqw;border-radius:2cqw;font-size:3cqw}
+.st-dark .p{background:rgba(12,11,10,var(--pa));color:#f4f1ea}
+.st-light .p{background:rgba(250,248,244,var(--pa));color:#1b1a18}
+.st-clear .p{background:none;color:#fff;text-shadow:0 0 2px #000,0 0 5px #000,0 0 9px #000}
+.blur .p{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.photo{width:40cqw;height:46cqh;border-radius:2cqw;overflow:hidden;border:1px solid rgba(255,255,255,.3)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{width:100%;height:100%;background:radial-gradient(circle at 70% 28%,#ffe9a8 0 9%,transparent 10%),linear-gradient(#8ec5ee 0 60%,#5d8a4a 60%)}
+.screen{width:56cqw;height:42cqh;border-radius:1.6cqw;overflow:hidden;background:#1d1f24;border:1px solid rgba(255,255,255,.3)}
+.bar2{display:flex;gap:1cqw;padding:1.4cqw;background:#2b2e35}
+.bar2 i{width:1.6cqw;height:1.6cqw;border-radius:50%;background:#777}
+.ln{height:1.2cqw;margin:2cqw 3cqw;border-radius:1cqw;background:#5b6270}
+.ln.s{width:40%}.ln.m{width:65%}
+.win{background:rgba(18,17,16,.94);color:#f4f1ea;border:1px solid rgba(255,255,255,.28);border-radius:2cqw;overflow:hidden}
+.win .tt{display:flex;justify-content:space-between;gap:2cqw;padding:1.1cqw 2cqw;background:#2b2e35;font-size:2.5cqw;font-weight:600;white-space:nowrap}
+.chap{width:46cqw}
+.chap .tx{padding:2cqw}
+.chap .cl{font-size:2.7cqw;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:var(--ln,10)}
+.chap h3{font-size:3cqw;margin-bottom:1cqw}
+.chap p+p{margin-top:1.2cqw}
+.det{width:42cqw}
+.det img,.det .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.det .ft{font-size:2.3cqw;padding:1cqw 2cqw;color:#cfc8be}
+.hand{position:absolute;width:4.4cqw;height:4.4cqw;border:.6cqw solid #4fd1a5;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;background:rgba(79,209,165,.12)}
+.hand.pin{background:#4fd1a5}
+.note{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:6cqw;background:rgba(0,0,0,.55);font-size:3.4cqw;pointer-events:none}
+.rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#000;font-size:20px;z-index:3}
+body.vr{overflow:hidden}
+body.vr #stage{position:fixed;inset:0;width:auto;aspect-ratio:auto;border-radius:0;z-index:10}
+body.vr #eR{display:block}
+body.vr .eye+.eye{border-left:2px solid #000}
+body.vr .e.sel{outline:none}
+@media (orientation:portrait){body.vr .rot{display:flex}}
+</style>
+
+<main id="app">
+  <header>
+    <h1>Laboratório de <span>interface</span></h1>
+    <button class="btn go" id="go" type="button">Modo óculos</button>
+  </header>
+
+  <div id="stagebox">
+    <div id="stage">
+      <div class="eye" id="eL"><div class="in"><video muted playsinline autoplay></video><div class="bg"></div><div class="note">Toque em “Câmera” abaixo para permitir</div><div class="layer"></div><div class="hand" hidden></div></div></div>
+      <div class="eye" id="eR"><div class="in"><video muted playsinline autoplay></video><div class="bg"></div><div class="layer"></div><div class="hand" hidden></div></div></div>
+      <div class="rot">Gire o celular deitado e coloque no óculos.</div>
+    </div>
+    <p class="hint" style="margin-top:8px;text-align:center">Arraste na imagem para mover o elemento selecionado. No modo óculos, toque na tela para voltar.</p>
+  </div>
+
+  <div id="ctl" style="display:grid;gap:16px;min-width:0">
+    <section class="meter" aria-live="polite">
+      <div class="m" id="m1"><span>Área coberta</span><b>0%</b><div class="bar"><i></i></div></div>
+      <div class="m" id="m2"><span>Cobertura efetiva (com transparência)</span><b>0%</b><div class="bar"><i></i></div></div>
+      <div class="m" id="m3"><span>Centro da visão tapado</span><b>0%</b><div class="bar"><i></i></div></div>
+      <p id="verdict"></p>
+      <p class="hint">Sugestão de partida: área coberta abaixo de 10% e centro livre. É uma regra de bolso, não uma norma.</p>
+    </section>
+
+    <section class="sec"><h2>Fundo (o mundo)</h2>
+      <div class="chips" id="bgs">
+        <button class="chip" data-bg="cam" type="button">Câmera</button>
+        <button class="chip" data-bg="claro" type="button">Claro</button>
+        <button class="chip" data-bg="escuro" type="button">Escuro</button>
+        <button class="chip" data-bg="rua" type="button">Rua ao sol</button>
+        <button class="chip" data-bg="texto" type="button">Texto e listras</button>
+        <button class="chip" id="bgphoto" type="button">Minha foto…</button>
+      </div>
+      <div class="rng"><label for="bright">Brilho do mundo</label><input id="bright" type="range" min="30" max="130" step="5"><output></output></div>
+      <p class="hint">Use os fundos claro e rua para ver se o texto some no sol, e o escuro para ver se brilha demais à noite.</p>
+    </section>
+
+    <section class="sec"><h2>Combinações prontas</h2>
+      <div class="chips" id="pres">
+        <button class="chip" data-pre="livre" type="button">Livre</button>
+        <button class="chip" data-pre="conversa" type="button">Conversa</button>
+        <button class="chip" data-pre="painel" type="button">Painel ao lado</button>
+        <button class="chip" data-pre="janelas" type="button">Janelas: texto e imagem</button>
+        <button class="chip" data-pre="completo" type="button">Tudo ligado (pior caso)</button>
+      </div>
+    </section>
+
+    <section class="sec"><h2>Elementos</h2>
+      <div id="elist"></div>
+      <div class="rng"><label for="e-op">Opacidade</label><input id="e-op" type="range" min="10" max="100" step="5"><output></output></div>
+      <div class="rng"><label for="e-sc">Tamanho</label><input id="e-sc" type="range" min="50" max="160" step="5"><output></output></div>
+      <div class="rng"><label for="e-x">Posição ↔</label><input id="e-x" type="range" min="0" max="100" step="1"><output></output></div>
+      <div class="rng"><label for="e-y">Posição ↕</label><input id="e-y" type="range" min="0" max="100" step="1"><output></output></div>
+      <div class="chips"><button class="chip" id="pickphoto" type="button">Escolher foto do painel…</button></div>
+    </section>
+
+    <section class="sec" id="lodbox" hidden><h2 id="lodt"></h2>
+      <div class="chips" id="lods"></div>
+      <p class="hint" id="lodi"></p>
+    </section>
+
+    <section class="sec"><h2>Mão (rastreamento)</h2>
+      <div class="chips"><button class="btn" id="handbtn" type="button">Ligar rastreamento da mão</button></div>
+      <p class="hint" id="handinfo">Aponte a câmera traseira para a sua mão. Pinça (polegar no indicador) sobre uma janela arrasta; pinça no canto de baixo à direita muda o tamanho.</p>
+      <p class="hint">Economia: cerca de 10 leituras por segundo com a mão à vista e 3 sem ela. Experimental: baixa o modelo (cerca de 8 MB) na primeira vez, então precisa de internet.</p>
+    </section>
+
+    <section class="sec"><h2>Estilo dos painéis de texto</h2>
+      <div class="chips" id="sts">
+        <button class="chip" data-st="dark" type="button">Vidro escuro</button>
+        <button class="chip" data-st="light" type="button">Vidro claro</button>
+        <button class="chip" data-st="clear" type="button">Sem fundo, com contorno</button>
+      </div>
+      <div class="rng"><label for="pa">Fundo do painel</label><input id="pa" type="range" min="0" max="100" step="5"><output></output></div>
+      <div class="chips"><button class="chip" id="blur" type="button">Desfocar atrás</button></div>
+      <p class="hint">O desfoque deixa o texto mais legível, mas é o efeito que mais pesa na bateria e no calor do iPhone.</p>
+    </section>
+
+    <section class="sec"><h2>Lentes do óculos</h2>
+      <div class="rng"><label for="c">Centro das lentes</label><input id="c" type="range" min="-60" max="60" step="2"><output></output></div>
+      <div class="rng"><label for="off">Distância dos textos</label><input id="off" type="range" min="0" max="30" step="1"><output></output></div>
+    </section>
+
+    <section class="sec">
+      <details><summary>Configuração para me mandar</summary>
+        <textarea id="cfg" readonly></textarea>
+        <div class="chips" style="margin-top:8px"><button class="btn" id="copy" type="button">Copiar</button><button class="btn" id="reset" type="button">Restaurar padrão</button></div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<input type="file" id="fphoto" accept="image/*" hidden>
+<input type="file" id="fbg" accept="image/*" hidden>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const eL = $('#eL'), eR = $('#eR'), eyes = [eL, eR];
+const NAMES = {dot:'Status (ponto)', caption:'Legenda', toast:'Notificação', photo:'Foto', screen:'Tela do computador', chapter:'Janela: capítulo de livro', detail:'Janela: imagem com detalhe'};
+const BG = {
+  claro:'linear-gradient(#f7f5ef,#d9d4c8)',
+  escuro:'#0b0b0d',
+  rua:'radial-gradient(circle at 72% 24%,#fff8c8 0 5%,rgba(255,248,200,0) 22%),linear-gradient(#7fb6e8 0 52%,#6d7f55 52% 68%,#4a4a48 68%)',
+  texto:'repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 5px,transparent 5px 13px),repeating-linear-gradient(0deg,#f2ede0 0 11px,#b5402e 11px 14px)',
+  cam:'#111'
+};
+const DEF = () => ({bg:'rua', bright:100, style:'dark', blur:false, pa:70, c:0, off:6, sel:'caption', lv:{chapter:2, detail:3},
+  el:{dot:{on:true,op:100,sc:100,x:14,y:15}, caption:{on:true,op:100,sc:100,x:50,y:84}, toast:{on:false,op:100,sc:100,x:80,y:15},
+      photo:{on:false,op:100,sc:100,x:80,y:58}, screen:{on:false,op:100,sc:100,x:27,y:52},
+      chapter:{on:false,op:100,sc:75,x:19,y:52}, detail:{on:false,op:100,sc:75,x:83,y:52}}});
+let S = DEF();
+try {
+  const v = JSON.parse(localStorage.getItem('ar-lab') || 'null');
+  if (v) { const d = DEF(); S = Object.assign(d, v, {el:d.el, lv:Object.assign(d.lv, v.lv)}); for (const k in S.el) Object.assign(S.el[k], v.el && v.el[k]); }
+} catch (e) {}
+const save = () => { try { localStorage.setItem('ar-lab', JSON.stringify(S)); } catch (e) {} };
+let stream = null, photoURL = '', bgURL = '', wake = null;
+
+const CH = {t:'Capítulo 3 · O farol de vidro', p:[
+ 'Marta chegou ao cais quando a névoa ainda dormia sobre a água. Ninguém na vila lembrava quem havia construído o farol de vidro, mas todos juravam que ele acendia sozinho nas noites sem lua. Ela subiu os cento e doze degraus contando em voz baixa, como o avô lhe ensinara, para que o medo tivesse o que fazer enquanto o corpo trabalhava.',
+ 'No topo, a lente girava devagar, espalhando pequenos arco-íris pelas paredes. Marta pousou a mão no vidro e sentiu um calor estranho, quase de pele. Do lado de fora, o mar respirava em ondas curtas; do lado de dentro, alguém havia deixado uma xícara de café ainda quente sobre a mesa de mapas.',
+ '— Eu sabia que você viria — disse uma voz atrás dela.',
+ 'Marta não se virou de imediato. Pensou em todas as histórias que já tinha ouvido sobre aquele lugar e em como nenhuma delas terminava bem para quem respondia. Então respirou fundo, contou até três e respondeu com a única pergunta que valia a pena: — Há quanto tempo a luz está esperando?']};
+const CHL = [{n:'1 · só o início', ln:4}, {n:'2 · uma página', ln:12}, {n:'3 · capítulo inteiro', ln:30}];
+const IMG = [48, 128, 320, 768], imgURL = [], imgKB = [];
+function rnd(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function scene() {
+  const c = document.createElement('canvas'); c.width = c.height = 768;
+  const g = c.getContext('2d'), R = rnd(7);
+  let f = g.createLinearGradient(0, 0, 0, 768); f.addColorStop(0, '#2b5fa8'); f.addColorStop(.55, '#9fd0f0'); f.addColorStop(1, '#f6e3b4');
+  g.fillStyle = f; g.fillRect(0, 0, 768, 768);
+  f = g.createRadialGradient(560, 150, 4, 560, 150, 130); f.addColorStop(0, '#fffbe0'); f.addColorStop(.25, 'rgba(255,240,170,.9)'); f.addColorStop(1, 'rgba(255,240,170,0)');
+  g.fillStyle = f; g.fillRect(380, 0, 388, 330);
+  for (const [col, base, amp] of [['#6b7fa8', 330, 70], ['#4d6a7e', 410, 55], ['#35574a', 490, 40]]) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, 768);
+    for (let x = 0; x <= 768; x += 4) g.lineTo(x, base - amp * (Math.sin(x * .011 + base) + .5 * Math.sin(x * .037 + base * 2) + .25 * Math.sin(x * .11) + .12 * Math.sin(x * .29)));
+    g.lineTo(768, 768); g.fill();
+  }
+  g.fillStyle = '#4c7f3a'; g.fillRect(0, 540, 768, 228);
+  for (let i = 0; i < 520; i++) {
+    const x = R() * 768, y = 520 + R() * 240, h = 6 + (y - 520) * .12 * (.6 + R() * .8);
+    g.fillStyle = 'rgb(' + (20 + R() * 30 | 0) + ',' + (70 + R() * 60 | 0) + ',' + (25 + R() * 30 | 0) + ')';
+    g.beginPath(); g.moveTo(x, y - h); g.lineTo(x - h * .35, y); g.lineTo(x + h * .35, y); g.fill();
+  }
+  g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.55)';
+  for (let x = 0; x < 768; x += 6) { g.beginPath(); g.moveTo(x, 690); g.lineTo(x, 768); g.stroke(); }
+  g.strokeStyle = 'rgba(0,0,0,.45)';
+  for (let y = 690; y < 768; y += 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(768, y); g.stroke(); }
+  g.fillStyle = '#fff'; g.font = '9px sans-serif';
+  for (let y = 708; y < 760; y += 11) g.fillText('detalhe fino detalhe fino detalhe fino detalhe fino detalhe fino detalhe fino detalhe fino', 8, y);
+  g.font = 'bold 34px sans-serif'; g.fillStyle = '#10202f'; g.fillText('Nível de detalhe', 24, 60);
+  return c;
+}
+async function makeImages() {
+  const base = scene();
+  for (let i = 0; i < IMG.length; i++) {
+    const L = IMG[i], c = document.createElement('canvas'); c.width = c.height = L;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, L, L);
+    await new Promise(res => c.toBlob(b => { if (b) { imgURL[i] = URL.createObjectURL(b); imgKB[i] = Math.round(b.size / 1024); } res(); }, 'image/jpeg', 0.85));
+  }
+  render();
+}
+const imgInfo = i => IMG[i] + '×' + IMG[i] + ' px · ' + (imgKB[i] || '…') + ' KB no arquivo · cerca de ' + (IMG[i] * IMG[i] * 4 / 1e6).toFixed(2) + ' MB na memória';
+const inner = k => ({
+  dot:'<i></i><span>Ouvindo</span>',
+  caption:'Estou vendo uma mesa com um copo e um caderno.',
+  toast:'<b>Ana</b> chego em 5 min',
+  photo: photoURL ? '<img alt="" src="' + photoURL + '">' : '<div class="ph"></div>',
+  chapter:'<div class="tt"><span>Livro</span><span>nível ' + S.lv.chapter + '</span></div><div class="tx"><div class="cl" style="--ln:' + CHL[S.lv.chapter - 1].ln + '"><h3>' + CH.t + '</h3>' + CH.p.map(p => '<p>' + p + '</p>').join('') + '</div></div>',
+  detail:'<div class="tt"><span>Imagem</span><span>nível ' + S.lv.detail + '</span></div>' + (imgURL[S.lv.detail - 1] ? '<img alt="" src="' + imgURL[S.lv.detail - 1] + '">' : '<div class="ph"></div>') + '<div class="ft">' + IMG[S.lv.detail - 1] + '×' + IMG[S.lv.detail - 1] + ' px</div>',
+  screen:'<div class="bar2"><i></i><i></i><i></i></div><div class="ln"></div><div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="ln m"></div><div class="ln"></div>'
+}[k]);
+const CLS = {dot:'dot', caption:'cap p', toast:'toast p', photo:'photo', screen:'screen', chapter:'win chap', detail:'win det'};
+function elHTML(k) {
+  const o = S.el[k];
+  const eff = (k === 'caption' || k === 'toast') ? (o.op / 100) * (S.style === 'clear' ? 0.3 : S.pa / 100) : o.op / 100;
+  return '<div class="e ' + CLS[k] + (S.sel === k ? ' sel' : '') + '" data-k="' + k + '" data-eff="' + eff + '" style="left:' + o.x + '%;top:' + o.y + '%;--s:' + (o.sc / 100) + ';opacity:' + (o.op / 100) + '">' + inner(k) + '</div>';
+}
+const rng = (id, v, txt) => { const i = $('#' + id); i.value = v; i.nextElementSibling.textContent = txt; };
+const press = (nodes, test) => nodes.forEach(n => n.setAttribute('aria-pressed', test(n) ? 'true' : 'false'));
+
+function render() {
+  const r = document.documentElement.style;
+  r.setProperty('--c', S.c); r.setProperty('--off', S.off); r.setProperty('--br', S.bright / 100);
+  const html = Object.keys(NAMES).filter(k => S.el[k].on).map(elHTML).join('');
+  eyes.forEach(e => {
+    e.className = 'eye st-' + S.style + (S.blur ? ' blur' : '');
+    e.style.setProperty('--pa', S.pa / 100);
+    const bg = e.querySelector('.bg');
+    bg.style.background = (S.bg === 'foto' && bgURL) ? 'center/cover url(' + bgURL + ')' : (BG[S.bg] || BG.cam);
+    bg.style.display = S.bg === 'cam' ? 'none' : 'block';
+    e.querySelector('video').style.opacity = (S.bg === 'cam' && stream) ? '1' : '0';
+    e.querySelector('.layer').innerHTML = html;
+  });
+  eL.querySelector('.note').style.display = (S.bg === 'cam' && !stream) ? 'flex' : 'none';
+  press($$('#bgs [data-bg]'), n => n.dataset.bg === S.bg);
+  press($$('#sts [data-st]'), n => n.dataset.st === S.style);
+  $('#bgphoto').setAttribute('aria-pressed', S.bg === 'foto' ? 'true' : 'false');
+  $('#blur').setAttribute('aria-pressed', S.blur ? 'true' : 'false');
+  rng('bright', S.bright, S.bright + '%'); rng('pa', S.pa, S.pa + '%'); rng('c', S.c, S.c); rng('off', S.off, S.off);
+  const o = S.el[S.sel];
+  rng('e-op', o.op, o.op + '%'); rng('e-sc', o.sc, o.sc + '%'); rng('e-x', o.x, o.x + '%'); rng('e-y', o.y, o.y + '%');
+  $('#elist').innerHTML = Object.keys(NAMES).map(k =>
+    '<div class="erow"><input type="checkbox" data-on="' + k + '" aria-label="Ligar ' + NAMES[k] + '"' + (S.el[k].on ? ' checked' : '') + '><button type="button" data-sel="' + k + '" aria-pressed="' + (S.sel === k) + '">' + NAMES[k] + '</button></div>').join('');
+  const lb = $('#lodbox'), isC = S.sel === 'chapter', isD = S.sel === 'detail';
+  lb.hidden = !(isC || isD);
+  if (isC || isD) {
+    const list = isC ? CHL.map(x => x.n) : IMG.map((n, i) => (i + 1) + ' · ' + n + ' px');
+    $('#lodt').textContent = isC ? 'Nível do texto' : 'Nível de detalhe da imagem';
+    $('#lods').innerHTML = list.map((n, i) => '<button class="chip" type="button" data-lv="' + (i + 1) + '" aria-pressed="' + (S.lv[S.sel] === i + 1) + '">' + n + '</button>').join('');
+    $('#lodi').textContent = isC ? 'Mais texto significa mais pixels a desenhar e mais coisa tapando a visão. Compare o nível 1 com o 3 e olhe o medidor.' : imgInfo(S.lv.detail - 1) + '. Compare a nitidez dos níveis: o que muda no fino do canto de baixo?';
+  }
+  $('#cfg').value = JSON.stringify(S, null, 1);
+  requestAnimationFrame(measure);
+}
+
+function measure() {
+  const eye = eL.getBoundingClientRect(), N = 48;
+  if (!eye.width) return;
+  const cov = new Float32Array(N * N);
+  eL.querySelectorAll('.e').forEach(n => {
+    const b = n.getBoundingClientRect(), eff = parseFloat(n.dataset.eff);
+    const x0 = Math.max(0, Math.floor((b.left - eye.left) / eye.width * N)), x1 = Math.min(N, Math.ceil((b.right - eye.left) / eye.width * N));
+    const y0 = Math.max(0, Math.floor((b.top - eye.top) / eye.height * N)), y1 = Math.min(N, Math.ceil((b.bottom - eye.top) / eye.height * N));
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) cov[y * N + x] = Math.max(cov[y * N + x], eff);
+  });
+  let area = 0, eff = 0, cen = 0, cenN = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = cov[y * N + x];
+    if (v > 0.04) area++;
+    eff += v;
+    const d = Math.hypot((x + .5) / N - .5, (y + .5) / N - .5);
+    if (d < 0.18) { cenN++; if (v > 0.04) cen++; }
+  }
+  const pa = area / (N * N) * 100, pe = eff / (N * N) * 100, pc = cenN ? cen / cenN * 100 : 0;
+  const set = (id, v, w, b) => { const m = $(id); m.querySelector('b').textContent = Math.round(v) + '%'; m.querySelector('i').style.width = Math.min(100, v) + '%'; m.className = 'm' + (v > b ? ' bad' : v > w ? ' warn' : ''); };
+  set('#m1', pa, 10, 25); set('#m2', pe, 6, 18); set('#m3', pc, 1, 10);
+  $('#verdict').textContent = pc > 10 ? 'Há algo no centro da visão.' : pa > 25 ? 'Muita coisa na tela.' : pa > 10 ? 'Aceitável, mas já pesa.' : 'Visão livre.';
+}
+
+// ---- controls ----
+const bind = (id, fn) => $('#' + id).addEventListener('input', e => { fn(Number(e.target.value)); render(); save(); });
+bind('bright', v => S.bright = v); bind('pa', v => S.pa = v); bind('c', v => S.c = v); bind('off', v => S.off = v);
+bind('e-op', v => S.el[S.sel].op = v); bind('e-sc', v => S.el[S.sel].sc = v);
+bind('e-x', v => S.el[S.sel].x = v); bind('e-y', v => S.el[S.sel].y = v);
+$('#sts').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { S.style = b.dataset.st; render(); save(); } });
+$('#blur').addEventListener('click', () => { S.blur = !S.blur; render(); save(); });
+$('#bgs').addEventListener('click', e => {
+  const b = e.target.closest('[data-bg]'); if (!b) return;
+  S.bg = b.dataset.bg;
+  if (S.bg === 'cam' && !stream) startCam();
+  render(); save();
+});
+$('#lods').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b) { S.lv[S.sel] = Number(b.dataset.lv); render(); save(); } });
+$('#elist').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { S.sel = b.dataset.sel; render(); save(); } });
+$('#elist').addEventListener('change', e => { const k = e.target.dataset.on; if (k) { S.el[k].on = e.target.checked; if (e.target.checked) S.sel = k; render(); save(); } });
+const PRE = {
+  livre:{dot:1}, conversa:{dot:1, caption:1}, painel:{dot:1, caption:1, photo:1}, janelas:{dot:1, chapter:1, detail:1}, completo:{dot:1, caption:1, toast:1, photo:1, screen:1, chapter:1, detail:1}
+};
+$('#pres').addEventListener('click', e => {
+  const b = e.target.closest('[data-pre]'); if (!b) return;
+  const p = PRE[b.dataset.pre];
+  for (const k in S.el) S.el[k].on = !!p[k];
+  render(); save();
+});
+function pick(inp, fn) { inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) fn(URL.createObjectURL(f)); inp.value = ''; }; }
+pick($('#fphoto'), u => { if (photoURL) URL.revokeObjectURL(photoURL); photoURL = u; S.el.photo.on = true; S.sel = 'photo'; render(); save(); });
+pick($('#fbg'), u => { if (bgURL) URL.revokeObjectURL(bgURL); bgURL = u; S.bg = 'foto'; render(); save(); });
+$('#pickphoto').addEventListener('click', () => $('#fphoto').click());
+$('#bgphoto').addEventListener('click', () => $('#fbg').click());
+$('#copy').addEventListener('click', async () => {
+  const t = $('#cfg'); t.select();
+  try { await navigator.clipboard.writeText(t.value); $('#copy').textContent = 'Copiado'; } catch (e) { $('#copy').textContent = 'Selecionado: copie à mão'; }
+  setTimeout(() => $('#copy').textContent = 'Copiar', 2000);
+});
+$('#reset').addEventListener('click', () => { S = DEF(); render(); save(); });
+
+// ---- drag to move ----
+let drag = false;
+const mv = e => {
+  const r = eL.getBoundingClientRect(), o = S.el[S.sel];
+  o.x = Math.max(0, Math.min(100, Math.round((e.clientX - r.left) / r.width * 100)));
+  o.y = Math.max(0, Math.min(100, Math.round((e.clientY - r.top) / r.height * 100)));
+  render();
+};
+eL.addEventListener('pointerdown', e => { if (document.body.classList.contains('vr') || !S.el[S.sel].on) return; drag = true; try { eL.setPointerCapture(e.pointerId); } catch (x) {} mv(e); });
+eL.addEventListener('pointermove', e => { if (drag) mv(e); });
+const end = () => { if (drag) { drag = false; save(); } };
+eL.addEventListener('pointerup', end); eL.addEventListener('pointercancel', end);
+
+// ---- camera and goggles mode ----
+async function startCam() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30, max:30}}});
+    eyes.forEach(e => { const v = e.querySelector('video'); v.srcObject = stream; v.play().catch(() => {}); });
+  } catch (e) { stream = null; }
+  render();
+}
+async function lock() { try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+$('#go').addEventListener('click', () => { document.body.classList.add('vr'); lock(); setTimeout(measure, 60); });
+$('#stage').addEventListener('click', () => {
+  if (!document.body.classList.contains('vr')) return;
+  document.body.classList.remove('vr');
+  try { wake && wake.release(); } catch (e) {}
+  wake = null; setTimeout(measure, 60);
+});
+// ---- hand tracking: pinch to drag, pinch on the bottom-right corner to resize ----
+let hdet = null, handOn = false, hMiss = 0, lastVT = -1, pin = null;
+const hands = eyes.map(e => e.querySelector('.hand'));
+const hinfo = t => { $('#handinfo').textContent = t; };
+function toEye(p, v) {
+  const e = eL.getBoundingClientRect(), ea = e.width / e.height, va = (v.videoWidth || 4) / (v.videoHeight || 3);
+  let x = p.x, y = p.y;
+  if (va > ea) x = (p.x - .5) / (ea / va) + .5; else y = (p.y - .5) / (va / ea) + .5;
+  return {x, y};
+}
+function hit(px, py) {
+  const eye = eL.getBoundingClientRect(), list = [...eL.querySelectorAll('.e')].reverse();
+  for (const n of list) {
+    const b = n.getBoundingClientRect(), k = n.dataset.k;
+    if (k === 'dot' || !b.width) continue;
+    const x = (px * eye.width + eye.left - b.left) / b.width, y = (py * eye.height + eye.top - b.top) / b.height;
+    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) return {k, resize: x > .72 && y > .72};
+  }
+  return null;
+}
+function onHand(lm, v) {
+  if (!lm) { hands.forEach(h => h.hidden = true); if (pin) { pin = null; save(); } hinfo('Mão: não vista'); return; }
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const ratio = d(lm[4], lm[8]) / (d(lm[0], lm[9]) || 1);
+  const mid = toEye({x:(lm[4].x + lm[8].x) / 2, y:(lm[4].y + lm[8].y) / 2}, v);
+  const down = pin ? ratio < .45 : ratio < .3;
+  hands.forEach(h => { h.hidden = false; h.style.left = mid.x * 100 + '%'; h.style.top = mid.y * 100 + '%'; h.classList.toggle('pin', down); });
+  if (down && !pin) {
+    const t = hit(mid.x, mid.y);
+    if (t) { S.sel = t.k; const o = S.el[t.k]; pin = {k:t.k, resize:t.resize, x0:mid.x, y0:mid.y, ox:o.x, oy:o.y, sc:o.sc}; }
+  }
+  if (!down && pin) { pin = null; save(); }
+  if (pin) {
+    const o = S.el[pin.k];
+    if (pin.resize) o.sc = Math.max(50, Math.min(160, Math.round(pin.sc + (mid.x - pin.x0) * 200)));
+    else { o.x = Math.max(0, Math.min(100, Math.round(pin.ox + (mid.x - pin.x0) * 100))); o.y = Math.max(0, Math.min(100, Math.round(pin.oy + (mid.y - pin.y0) * 100))); }
+    render();
+  }
+  hinfo(down ? (pin ? (pin.resize ? 'Pinça: mudando o tamanho' : 'Pinça: arrastando ' + NAMES[pin.k]) : 'Pinça no vazio') : 'Mão à vista (faça pinça sobre uma janela)');
+}
+function handLoop() {
+  if (!handOn) return;
+  const v = eL.querySelector('video');
+  if (v.readyState >= 2 && v.currentTime !== lastVT) {
+    lastVT = v.currentTime;
+    let lm = null;
+    try { const r = hdet.detectForVideo(v, performance.now()); lm = r.landmarks && r.landmarks[0]; } catch (e) {}
+    hMiss = lm ? 0 : hMiss + 1;
+    onHand(lm, v);
+  }
+  setTimeout(handLoop, hMiss > 20 ? 330 : 100);
+}
+async function toggleHand() {
+  const b = $('#handbtn');
+  if (handOn) { handOn = false; pin = null; hands.forEach(h => h.hidden = true); b.textContent = 'Ligar rastreamento da mão'; hinfo('Rastreamento desligado.'); return; }
+  b.textContent = 'Carregando…';
+  try {
+    if (!stream) await startCam();
+    if (!stream) throw new Error('a câmera não abriu');
+    if (!hdet) {
+      const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+      const M = await import(V + '/vision_bundle.mjs');
+      const fs = await M.FilesetResolver.forVisionTasks(V + '/wasm');
+      hdet = await M.HandLandmarker.createFromOptions(fs, {baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate:'GPU'}, runningMode:'VIDEO', numHands:1});
+    }
+  } catch (e) { b.textContent = 'Ligar rastreamento da mão'; hinfo('Não consegui ligar: ' + (e && e.message || e)); return; }
+  handOn = true; hMiss = 0; b.textContent = 'Desligar rastreamento da mão'; hinfo('Mão: procurando…'); handLoop();
+}
+$('#handbtn').addEventListener('click', toggleHand);
+addEventListener('resize', () => requestAnimationFrame(measure));
+render();
+makeImages();
+}
+</script>
+</body>
+</html>
