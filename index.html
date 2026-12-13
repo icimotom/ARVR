@@ -27,7 +27,7 @@ button,input,select{font:inherit}
 .f{display:grid;gap:6px;margin-bottom:16px}
 .f label{font-weight:600}
 .f small,.row small{color:var(--muted);font-size:13px}
-.f input[type=password],.f select{width:100%;padding:12px;border-radius:10px;border:1px solid #3a3632;background:#141210;color:var(--ink);font-size:16px}
+.f input[type=password],.f input[type=text],.f select{width:100%;padding:12px;border-radius:10px;border:1px solid #3a3632;background:#141210;color:var(--ink);font-size:16px}
 .f input[type=range]{width:100%;accent-color:var(--accent);height:32px}
 .row{display:grid;grid-template-columns:22px 1fr;align-items:start;gap:4px 10px;min-height:44px;margin-bottom:10px}
 .row input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
@@ -46,6 +46,27 @@ button,input,select{font:inherit}
   <h1>Claude no <span>óculos</span></h1>
   <p class="lead">Realidade aumentada no iPhone: a câmera mostra o mundo, e a conversa comigo aparece só quando você precisa, sem tapar o centro da visão.</p>
 
+  <div class="f">
+    <label for="prov">Quem responde</label>
+    <select id="prov">
+      <option value="nvidia">NVIDIA (sua chave da NVIDIA)</option>
+      <option value="anthropic">Claude (API da Anthropic, paga)</option>
+    </select>
+  </div>
+  <div class="f">
+    <label for="nvkey">Chave da API da NVIDIA</label>
+    <input id="nvkey" type="password" autocomplete="off" placeholder="nvapi-… (opcional)">
+    <small>Digite só aqui, nunca no chat nem no arquivo. Fica guardada só neste celular.</small>
+  </div>
+  <div class="f">
+    <label for="nvmodel">Modelo de texto da NVIDIA</label>
+    <input id="nvmodel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="nvidia/nemotron-3.5-bolt-e4b">
+  </div>
+  <div class="f">
+    <label for="nvvision">Modelo da NVIDIA que enxerga imagens</label>
+    <input id="nvvision" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="thinkingmachines/inkling-2-mini">
+    <small>Usado no “o que é isso?”. Os nomes mudam: se der erro, copie o nome certo em build.nvidia.com.</small>
+  </div>
   <div class="f">
     <label for="key">Chave da API da Anthropic</label>
     <input id="key" type="password" autocomplete="off" placeholder="sk-ant-… (opcional)">
@@ -165,7 +186,7 @@ let cfg = {};
 try { cfg = JSON.parse(localStorage.getItem('claude-oculos') || '{}'); } catch (e) {}
 const save = () => { try { localStorage.setItem('claude-oculos', JSON.stringify(cfg)); } catch (e) {} };
 
-const ids = ['key','model','res','tts','walk','always','c','off','suby','scale'];
+const ids = ['prov','nvkey','nvmodel','nvvision','key','model','res','tts','walk','always','c','off','suby','scale'];
 for (const id of ids) {
   const el = $('#' + id);
   if (cfg[id] === undefined) continue;
@@ -225,6 +246,7 @@ function state() {
 
 const cur = () => (st.draft + ' ' + st.sess).trim();
 const showDraft = () => { const t = cur(); if (t) sub(tail(t, 75), true, 9000); };
+const hasKey = () => !!(cfg.prov === 'nvidia' ? cfg.nvkey : cfg.key);
 const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // ---- Camera ----
@@ -369,6 +391,38 @@ function command() {
   if (text) send(text); else sub('');
 }
 
+// ---- Asking NVIDIA (OpenAI-style) ----
+async function askNvidia(text, img) {
+  const model = img ? (cfg.nvvision || 'thinkingmachines/inkling-2-mini') : (cfg.nvmodel || 'nvidia/nemotron-3.5-bolt-e4b');
+  const past = st.history.slice(-11, -1).map(m => ({role:m.role, content:m.content.replace(' [com imagem da câmera]', '')}));
+  while (past.length && past[0].role !== 'user') past.shift();
+  const last = img
+    ? {role:'user', content:[{type:'text', text}, {type:'image_url', image_url:{url:'data:image/jpeg;base64,' + img}}]}
+    : {role:'user', content:text};
+  // vision models often accept only the current turn with the image
+  const msgs = img ? [{role:'system', content:SYS}, last] : [{role:'system', content:SYS}, ...past, last];
+  const call = async extra => fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+    method:'POST',
+    headers:{'content-type':'application/json', 'authorization':'Bearer ' + cfg.nvkey, 'accept':'application/json'},
+    body:JSON.stringify({model, messages:msgs, max_tokens:700, temperature:0.6, stream:false, ...extra})
+  });
+  // Ask for little or no "thinking" so the voice answers fast; retry plain if the model rejects it.
+  const extra = /^nvidia\/nemotron/.test(model) ? {chat_template_kwargs:{enable_thinking:false}}
+    : /^thinkingmachines\//.test(model) ? {reasoning_effort:'low'} : {};
+  let r;
+  try {
+    r = await call(extra);
+    if (r.status === 400 && Object.keys(extra).length) r = await call({});
+  } catch (e) {
+    throw new Error('o navegador bloqueou o acesso à NVIDIA (CORS) ou está sem internet');
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || (j.error && j.error.message) || j.title || ('HTTP ' + r.status));
+  const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  const clean = (c || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*<\/think>/i, '').trim();
+  return clean || '(resposta vazia)';
+}
+
 // ---- Asking Claude ----
 async function send(text) {
   const img = (cfg.always || LOOK.test(norm(text))) ? grab() : null;
@@ -378,10 +432,12 @@ async function send(text) {
   if (img) toast('Imagem da câmera enviada', 2500);
   st.history.push({role:'user', content:text + (img ? ' [com imagem da câmera]' : '')});
   let reply = '', ok = true;
-  if (!cfg.key) {
+  if (!hasKey()) {
     reply = (img ? 'Modo teste, sem chave. Capturei a imagem da câmera e ouvi: “' : 'Modo teste, sem chave. Eu ouvi: “') + text + '”.';
   } else {
     try {
+      if (cfg.prov === 'nvidia') reply = await askNvidia(text, img);
+      else {
       let msgs = st.history.slice(-11);
       while (msgs.length && msgs[0].role !== 'user') msgs.shift();
       msgs = msgs.map(m => ({role:m.role, content:m.content}));
@@ -394,9 +450,10 @@ async function send(text) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
       reply = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim() || '(resposta vazia)';
+      }
     } catch (e) {
       ok = false;
-      reply = 'Erro ao falar com o Claude: ' + e.message;
+      reply = 'Erro ao falar com a IA: ' + e.message;
     }
   }
   if (ok) st.history.push({role:'assistant', content:reply}); else st.history.pop();
@@ -518,7 +575,7 @@ $('#go').addEventListener('click', () => {
   $('#vr').hidden = false;
   state();
   startRec();
-  sub(cfg.key ? 'Pode falar. Faça uma pausa para eu responder.' : 'Modo teste, sem chave. Pode falar; faça uma pausa para eu repetir.', false, 6000);
+  sub(hasKey() ? 'Pode falar. Faça uma pausa para eu responder.' : 'Modo teste, sem chave. Pode falar; faça uma pausa para eu repetir.', false, 6000);
   ask.finally(startCam);
   wake();
 });
